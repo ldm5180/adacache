@@ -22,4 +22,12 @@ package Adacache.Shell.Roots is
        then Root & Path (Path'First + 1 .. Path'Last)
        else Path);
 
+   --  Path is Folder or is below it; every path is below "".
+   function Is_Within (Path, Folder : String) return Boolean
+   is (Folder = ""
+       or else Path = Folder
+       or else (Path'Length > Folder'Length
+                and then Path (Path'First .. Path'First + Folder'Length)
+                         = Folder & "/"));
+
 end Adacache.Shell.Roots;

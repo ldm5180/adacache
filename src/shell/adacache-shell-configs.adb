@@ -65,7 +65,7 @@ package body Adacache.Shell.Configs is
 
    --  The text with every line that says how Ada is compiled changed.
    procedure Edit
-     (Source, Root : String; Result : out Text; Problem : out Text)
+     (Source, Root, Only : String; Result : out Text; Problem : out Text)
    is
       Tool     : constant String := Files.Resolved ("/proc/self/exe");
       Compiler : Text;
@@ -76,13 +76,18 @@ package body Adacache.Shell.Configs is
       function Quoted (Word : String) return String
       is ("""" & Word & """");
 
+      --  An option and its folder, when there is one.
+      function Given (Option, Folder : String) return String
+      is (if Folder = ""
+          then ""
+          else ", " & Quoted (Option) & ", " & Quoted (Folder));
+
       --  The words before the compiler's own.
       function Leading return String
       is ("("
           & Quoted ("compile")
-          & (if Root = ""
-             then ""
-             else ", " & Quoted ("--root") & ", " & Quoted (Root))
+          & Given ("--root", Root)
+          & Given ("--only", Only)
           & ", "
           & Quoted ("--")
           & ", "
@@ -164,16 +169,17 @@ package body Adacache.Shell.Configs is
    end Edit;
 
    --  A path the compiler and a project file both take as it is.
-   function Is_Sound (Root : String) return Boolean
-   is (Root /= "/"
-       and then (for all C of Root => C not in '"' | '=' | ASCII.NUL .. ' '));
+   function Is_Sound (Folder : String) return Boolean
+   is (Folder /= "/"
+       and then (for all C of Folder =>
+                   C not in '"' | '=' | ASCII.NUL .. ' '));
 
    -----------
    -- Write --
    -----------
 
    procedure Write
-     (Root, Output : String; Words : Word_List; Problem : out Text)
+     (Root, Only, Output : String; Words : Word_List; Problem : out Text)
    is
       Beside : constant String := Output & ".new";
       Whole  : Files.Text_Access;
@@ -184,12 +190,15 @@ package body Adacache.Shell.Configs is
       if not Is_Sound (Root) then
          Problem := +("this cannot be a root: '" & Root & "'");
          return;
+      elsif not Is_Sound (Only) then
+         Problem := +("this cannot be the only folder: '" & Only & "'");
+         return;
       end if;
       Gprconfig (Beside, Words, Problem);
       if Problem = "" then
          Files.Read_Whole (Beside, Max_Config, Whole, Ok);
          if Ok then
-            Edit (Whole.all, Root, Result, Problem);
+            Edit (Whole.all, Root, Only, Result, Problem);
             Files.Free (Whole);
          else
             Problem := +"gprconfig wrote nothing";

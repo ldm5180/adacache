@@ -85,6 +85,8 @@ package body Adacache_Shell_Options_Tests is
       Refuse (["compile", "--"], "--");
       Refuse (["compile", "--root"], "--root");
       Refuse (["compile", "gcc"], "gcc");
+      Refuse (["compile", "--only"], "--only");
+      Refuse (["config", "--only", "a", "--only", "b"], "--only");
       Refuse (["config"], "--output");
       Refuse (["config", "--output", "x", "y"], "y");
       declare
@@ -100,6 +102,7 @@ package body Adacache_Shell_Options_Tests is
            Parse (["config", "--root", "r", "--output", "o"], "/top");
       begin
          Assert (P.Action = Config and then P.Root = "/top/r", "its root");
+         Assert (P.Only = "", "every folder");
          Assert (P.Output = "/top/o", "and its place, both whole");
       end;
       Assert (Parse (["stats", "t"], "/").Request.Name = "t", "of one");

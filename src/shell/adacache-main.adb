@@ -10,6 +10,7 @@ with Adacache.Shell.Configs;
 with Adacache.Shell.Options;
 with Adacache.Shell.Posix;
 with Adacache.Shell.Reports;
+with Adacache.Shell.Roots;
 with Adacache.Shell.Runs;
 with Adacache.Shell.Stores;
 with Adacache.Shell.Worlds;
@@ -73,7 +74,10 @@ procedure Adacache.Main is
       Result     : Compiles.Ended;
    begin
       Settings.Read_Mode (To_String (Variable ("ADACACHE")), Mode, Unused);
-      if Mode = Settings.Off then
+      if Mode = Settings.Off
+        or else not Roots.Is_Within
+                      (To_String (P.Request.Working_Dir), To_String (P.Only))
+      then
          return Compile_Plainly (P);
       elsif Asked_Rate /= "" then
          Settings.Read_Recheck (Asked_Rate, Rate, Unused);
@@ -108,7 +112,11 @@ procedure Adacache.Main is
       Problem : Text;
    begin
       Configs.Write
-        (To_String (P.Root), To_String (P.Output), P.Request.Command, Problem);
+        (To_String (P.Root),
+         To_String (P.Only),
+         To_String (P.Output),
+         P.Request.Command,
+         Problem);
       if Problem = "" then
          return 0;
       end if;

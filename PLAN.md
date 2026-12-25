@@ -273,6 +273,11 @@ gprbuild's temporary files, which are others in each build.  The `.ali` has the
 switches.  Without `--root` nothing is mapped, and an object is
 only found again at the same path.
 
+`--only` keeps the cache to one object folder.  Alire builds a dependency once, and
+every mode and product of a project links that one, so without it a cached debug
+build would put its objects into a product.  A compile that runs outside the folder
+goes straight to the compiler: it is not looked up, stored or counted.
+
 **What a compile must be to be stored.**  Anything else is compiled as if
 adacache were not there:
 

@@ -55,6 +55,10 @@ ADACACHE=on gprbuild --config=obj/adacache.cgpr -P my_project.gpr
 - `--root` is the folder that differs between checkouts.  Objects are then shared
   between them, and their debug information names sources from `.`: start gdb in
   that folder.  Leave it out to share nothing and change nothing.
+- `--only FOLDER` caches only what is compiled in an object folder below that one.
+  Use it when a build you ship takes libraries that this one compiles too, as
+  Alire's dependencies are: name your own object folder, and those are left to the
+  compiler.
 - A project with C sources too needs `-- --config=c` at the end of `adacache
   config`.
 - Under Alire, put `alr exec --` before both, so that both find its compiler.

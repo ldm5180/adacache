@@ -28,15 +28,21 @@ package body Adacache.Shell.Options is
        & New_Line
        & "    --recheck N     one hit in N is run anyway"
        & New_Line
-       & "  adacache config [--root FOLDER] --output FILE [-- WORD...]"
+       & "  adacache config [--root FOLDER] [--only FOLDER] --output FILE"
+       & New_Line
+       & "                  [-- WORD...]"
        & New_Line
        & "    write a configuration that has gprbuild cache its Ada compiles;"
        & New_Line
-       & "    FOLDER is what differs between checkouts that are to share them,"
+       & "    --root is what differs between checkouts that are to share them,"
+       & New_Line
+       & "    --only the folder of the objects to cache, if not every one,"
        & New_Line
        & "    each WORD is one for gprconfig, such as --config=c"
        & New_Line
-       & "  adacache compile [--root FOLDER] -- COMPILER WORD..."
+       & "  adacache compile [--root FOLDER] [--only FOLDER] -- COMPILER"
+       & New_Line
+       & "                   WORD..."
        & New_Line
        & "    one compile, as that configuration has gprbuild ask for it"
        & New_Line
@@ -140,7 +146,7 @@ package body Adacache.Shell.Options is
    -- Take_Paths --
    ----------------
 
-   --  --root, --output where it is wanted, and a command after --.
+   --  --root, --only, --output where it is wanted, and a command after --.
    function Take_Paths
      (Action : Action_Kind; Words : Word_List; Working_Dir : String)
       return Parsed
@@ -165,6 +171,8 @@ package body Adacache.Shell.Options is
       while I <= N and then Words (I) /= "--" loop
          if Words (I) = "--root" then
             Once (P.Root);
+         elsif Words (I) = "--only" then
+            Once (P.Only);
          elsif Words (I) = "--output" and then Action = Config then
             Once (P.Output);
          else

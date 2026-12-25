@@ -90,6 +90,15 @@ package body Adacache_Builds_Tests is
       Expect_Tool (B, ["stats"], Code => 0, Says => Line & Value & LF);
    end Expect_Stat;
 
+   --  None was so much as asked about.
+   procedure Expect_No_Compiles (B : Bench) is
+   begin
+      Assert
+        (not Ada.Directories.Exists
+               (To_String (Cache_Of (B)) & "/adacache/compiled"),
+         "no compile is in the journal");
+   end Expect_No_Compiles;
+
    procedure Clean (B : Bench) is
       Ok : Boolean := True;
    begin
@@ -140,6 +149,54 @@ package body Adacache_Builds_Tests is
       Expect_Stat (B, "false hits of compiles", "0");
    end Test_Build;
 
+   --  What is compiled outside the folder is not looked up and not stored.
+   procedure Test_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      B : Bench := New_Tree;
+
+      procedure Configure (Only : String) is
+      begin
+         Expect_Tool
+           (B,
+            ["config",
+             "--root",
+             ".",
+             "--only",
+             Only,
+             "--output",
+             "adacache.cgpr"],
+            Code => 0,
+            Says => "");
+      end Configure;
+   begin
+      B.Mode := +"on";
+      B.Recheck := Hardly_Ever;
+      --  A folder whose name only starts the same is another.
+      for Elsewhere of Word_List'["lib", "ob", "obj/deeper"] loop
+         Configure (Elsewhere);
+         Build (B);
+         Expect_No_Compiles (B);
+         Clean (B);
+      end loop;
+      Configure ("obj");
+      Build (B);
+      Expect_Stat (B, "compiles", "3");
+      Clean (B);
+      Build (B);
+      Expect_Stat (B, "compiles served", "2");
+      --  Nor is anything served there.
+      Clean (B);
+      Configure ("lib");
+      Build (B);
+      Expect_Stat (B, "compiles", "6");
+      Expect_Stat (B, "compiles served", "2");
+      --  The folder it runs in may be the one named.
+      Clean (B);
+      Configure (".");
+      Build (B);
+      Expect_Stat (B, "compiles served", "4");
+   end Test_Only;
+
    procedure Test_Config (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
       B : constant Bench := New_Tree;
@@ -150,6 +207,11 @@ package body Adacache_Builds_Tests is
          ["config", "--root", "a=b", "--output", "x"],
          Code => 1,
          Says => "root");
+      Expect_Tool
+        (B,
+         ["config", "--only", "a b", "--output", "x"],
+         Code => 1,
+         Says => "a b");
       Expect_Tool
         (B,
          ["config", "--output", "x", "--", "--no-such-option"],
@@ -189,6 +251,7 @@ package body Adacache_Builds_Tests is
    procedure Register_Tests (T : in out Test) is
    begin
       Register_Routine (T, Test_Build'Access, "a build, and one served");
+      Register_Routine (T, Test_Only'Access, "a build outside the folder");
       Register_Routine (T, Test_Config'Access, "a configuration refused");
       Register_Routine (T, Test_Compile'Access, "a compile left alone");
    end Register_Tests;

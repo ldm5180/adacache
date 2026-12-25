@@ -13,6 +13,7 @@ package Adacache.Shell.Options is
       Request : Inputs.Request;   --  for Stats, Why and Clear, a name alone;
       --  for Compile and Config, a command
       Root    : Text;             --  for those two, whole, "" when not given
+      Only    : Text;             --  the same
       Output  : Text;             --  for Config, whole
       Expire  : Text;
       Recheck : Text;
