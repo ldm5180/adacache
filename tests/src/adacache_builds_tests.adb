@@ -4,12 +4,14 @@ with AUnit.Assertions; use AUnit.Assertions;
 with GNAT.OS_Lib;
 
 with Adacache.Shell; use Adacache.Shell;
+with Adacache.Shell.Files;
 with Scratch;        use Scratch;
 with Tool_Runs;      use Tool_Runs;
 
 package body Adacache_Builds_Tests is
 
    use AUnit.Test_Cases.Registration;
+   use type Files.Status;
 
    LF : constant Character := ASCII.LF;
 
@@ -73,13 +75,13 @@ package body Adacache_Builds_Tests is
          Says => "");
    end Configure;
 
-   procedure Build (B : Bench) is
+   procedure Build (B : Bench; Plainly : Boolean := False) is
+      Words : Word_List := ["gprbuild", "-q", "-p", "-s", "-P", "t.gpr"];
    begin
-      Expect_Program
-        (B,
-         Found ("gprbuild"),
-         ["gprbuild", "-q", "-p", "--config=adacache.cgpr", "-P", "t.gpr"],
-         Code => 0);
+      if not Plainly then
+         Words.Append ("--config=adacache.cgpr");
+      end if;
+      Expect_Program (B, Found ("gprbuild"), Words, Code => 0);
       Expect_Program (B, Top_Dir (B) & "/obj/a", ["obj/a"], Code => 0);
    end Build;
 
@@ -149,6 +151,31 @@ package body Adacache_Builds_Tests is
       Expect_Stat (B, "false hits of compiles", "0");
    end Test_Build;
 
+   --  gprbuild compiles all again when the switches it gives are others, so
+   --  they are the same with the cache and without.
+   procedure Test_Change (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      B : Bench := New_Tree;
+
+      function Object return Files.Status
+      is (Files.Look (Top_Dir (B) & "/obj/p.o"));
+      Made : Files.Status;
+   begin
+      B.Mode := +"on";
+      B.Recheck := Hardly_Ever;
+      Configure (B);
+      Build (B, Plainly => True);
+      Made := Object;
+      Build (B);
+      Assert (Object = Made, "what was compiled plainly stays");
+      Clean (B);
+      Build (B);
+      Made := Object;
+      Build (B, Plainly => True);
+      Assert (Object = Made, "and what the cache was asked for");
+      Expect_Stat (B, "compiles", "3");
+   end Test_Change;
+
    --  What is compiled outside the folder is not looked up and not stored.
    procedure Test_Only (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -217,7 +244,14 @@ package body Adacache_Builds_Tests is
          ["config", "--output", "x", "--", "--no-such-option"],
          Code => 1,
          Says => "gprconfig");
+      Expect_Tool
+        (B,
+         ["config", "--root", "it's", "--output", "x"],
+         Code => 1,
+         Says => "it's");
       Assert (not Ada.Directories.Exists (Top_Dir (B) & "/x"), "nothing left");
+      Assert
+        (not Ada.Directories.Exists (Top_Dir (B) & "/x.sh"), "and no script");
    end Test_Config;
 
    --  The compiler's own exit code, and its words when it is left alone.
@@ -251,6 +285,7 @@ package body Adacache_Builds_Tests is
    procedure Register_Tests (T : in out Test) is
    begin
       Register_Routine (T, Test_Build'Access, "a build, and one served");
+      Register_Routine (T, Test_Change'Access, "with the cache and without");
       Register_Routine (T, Test_Only'Access, "a build outside the folder");
       Register_Routine (T, Test_Config'Access, "a configuration refused");
       Register_Routine (T, Test_Compile'Access, "a compile left alone");

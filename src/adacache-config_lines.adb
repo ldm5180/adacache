@@ -3,9 +3,6 @@ package body Adacache.Config_Lines
 is
 
    Driver_Words   : constant String := "forDriver(""Ada"")use";
-   Switches_Words : constant String :=
-     "forLeading_Required_Switches(""Ada"")use";
-
    Compiler_Words : constant String := "packageCompileris";
    Package_Words  : constant String := "package";
 
@@ -68,8 +65,7 @@ is
    ----------
 
    function Read (Line : String) return Line_Found is
-      Driver   : constant Natural := Past (Line, Driver_Words);
-      Switches : constant Natural := Past (Line, Switches_Words);
+      Driver : constant Natural := Past (Line, Driver_Words);
    begin
       if Past (Line, Compiler_Words) = Line'Last + 1 then
          return (Kind => Compiler_Package, others => <>);
@@ -77,11 +73,6 @@ is
          return (Kind => Other_Package, others => <>);
       elsif Driver > 0 then
          return Read_Driver (Line, Driver);
-      elsif Switches > 0 then
-         return
-           (Kind   =>
-              (if Switches = Line'Last + 1 then Ada_Switches else Strange),
-            others => <>);
       end if;
       for I in 1 .. Line'Last - Borrowed'Length + 1 loop
          if Line (I .. I + Borrowed'Length - 1) = Borrowed then

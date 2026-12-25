@@ -261,8 +261,11 @@ at a different path:
     adacache config --root . --output obj/adacache.cgpr
     gprbuild --config=obj/adacache.cgpr ...
 
-`config` has gprconfig describe the toolchain, then puts `adacache compile` in
-front of its Ada compiler.  Projects need no change, dependencies are cached too,
+`config` has gprconfig describe the toolchain, then names a script as its Ada
+compiler, which runs `adacache compile` on the real one.  The words are in the script
+because gprbuild records every switch it gives, and compiles all again when they
+change: a build with the cache and one without now leave each other's objects alone.
+Projects need no change, dependencies are cached too,
 and linking and other languages are left alone.
 
 `--root` is what makes one checkout's objects another's: the compiler is told to

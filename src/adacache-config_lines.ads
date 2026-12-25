@@ -7,14 +7,13 @@ is
 
    type Line_Kind is
      (Ada_Driver,       --  the compiler, its path at Line (First .. Last)
-      Ada_Switches,     --  its first switches are on the next line
       Borrowed_Driver,  --  a tool said to be the Ada compiler, the words that
       --  say so at Line (First .. Last)
       Compiler_Package,  --  what follows is how to compile
       Other_Package,     --  what follows is something else, and may have
-      --  lines like the first two
+      --  a line like the first
       Other,
-      Strange);         --  one of the first two, but not as it should be
+      Strange);         --  like the first, but not as it should be
 
    Max_Line : constant := 2**16;
 

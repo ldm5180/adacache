@@ -56,8 +56,10 @@ package Adacache.Shell.Files is
      (Path : String; Offset : Long_Long_Integer; Length : Natural)
       return String;
 
-   Private_File : constant := 8#600#;
-   Shared_File  : constant := 8#666#;  --  less what the user's mask takes
+   Private_File   : constant := 8#600#;
+   --  Less what the user's mask takes.
+   Shared_File    : constant := 8#666#;
+   Shared_Program : constant := 8#777#;
 
    --  Text becomes the file at Path, whole or not at all: it is written
    --  beside it, then renamed.

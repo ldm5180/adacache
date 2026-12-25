@@ -45,7 +45,9 @@ alr exec -- adacache version
 ## Compiles
 
 Once in each checkout, have adacache write a configuration for gprbuild, and
-build with it.  The project files do not change:
+build with it.  The project files do not change, and
+neither do the switches gprbuild gives, so a build with the cache and one without
+compile nothing again for each other:
 
 ```sh
 adacache config --root . --output obj/adacache.cgpr
