@@ -238,22 +238,76 @@ file, opening a connection, writing outside a `--write` directory.
 
 ## Stage 6: the compile cache
 
-A trial wrapper of about 55 lines served 64 of 64 units to a copy of the sources
-in another directory, with identical objects.  It cut 4.1 s to 2.8 s on a busy
-machine, which proves it possible, not worthwhile.
+**Measured first.**  A trial wrapper timed a cold debug build of the whole first
+tree, 3,587 compiles, eight at once, filled by one checkout and served to another
+at a different path:
 
-It stands in for the compiler, as ccache does, so gprbuild needs no change.  A
-wrong object is worse than a skipped test, so it is off unless asked for, and
-the first step is to time the trial on a cold build of the whole first tree: that
-says what to make fast.  It must also:
+| compiling | plain | served |
+|---|---|---|
+| wall time | about 370 s | 122 s |
+| processor time | about 1,850 s | 472 s |
 
-- key on the full content of every source the `.ali` file lists, since GNAT's
-  own checksums ignore comments and so miss moved line numbers
-- key on the listing of every source directory, so a new file that would be
-  picked first is a miss
-- replay warnings, and refuse any switch it does not know
-- recompile a sample of hits and compare the bytes
-- never be used for a product's release build
+- All 3,546 source units were hits.  The 41 misses are the main programs the
+  binder writes afresh.
+- Nearly all of the served build's 472 s is the trial's Python starting up,
+  0.13 s a call.  The lookups took 38 s in all, 11 ms each.
+- A unit's sources are 740 KB on average, about 3 ms to hash.
+- Beyond the sources its `.ali` file lists, a compile that was traced opened only
+  the compiler, the assembler, their system libraries and the time zone.
+
+**The commands.**
+
+    adacache config --root . --output obj/adacache.cgpr
+    gprbuild --config=obj/adacache.cgpr ...
+
+`config` has gprconfig describe the toolchain, then puts `adacache compile` in
+front of its Ada compiler.  Projects need no change, dependencies are cached too,
+and linking and other languages are left alone.
+
+`--root` is what makes one checkout's objects another's: the compiler is told to
+write that folder as `.` in what it makes (`-ffile-prefix-map`), so gdb has to be
+started there or told where it is.  Without it nothing is mapped, and an object is
+only found again at the same path.
+
+**What a compile must be to be stored.**  Anything else is compiled as if
+adacache were not there:
+
+- one Ada unit, with `-c` and `-gnatA`, and no switch adacache does not know
+- silent, so there is never a warning to lose
+- every file its `.ali` names is found where the compiler found it, which the
+  time in the `.ali` confirms, and none was changed since it began
+- it does not use `GNAT.Source_Info`, which puts the date and the time in the
+  object
+- its object is 16 MiB or less
+
+**What is in the key**, always by content:
+
+- the switches, the folder it runs in, and the configuration pragmas
+- the names of the Ada files in every source folder, and the whole mapping
+  from units to files, so a new file that would be picked first is a miss
+- every source the `.ali` lists, with its path.  GNAT's own checksums would not
+  do: they ignore comments, and so miss a moved line number
+- the compiler, the assembler and their libraries, and adacache's version; not
+  its executable, which each checkout builds for itself
+
+The compiler is 50 MB, too much to hash for each unit, so its digest is kept with
+its files' inodes, sizes and change times, and made again when one differs.
+This is the one place a time is trusted.  The change time cannot be set by hand.
+
+The compiler sees `PATH`, `TMPDIR` and `ADA_PRJ_INCLUDE_FILE`, which gprbuild
+sets, and no other variable.  If one is set that GCC or GNAT would obey, nothing
+is cached.
+
+**The modes** are those of the tests.  `watch` compiles every unit and compares
+the object and the `.ali` with what is stored; `on` serves, and compiles one hit
+in N anyway to compare: 100 unless `ADACACHE_RECHECK` says, since a compile that
+came out the same is far surer than a test that passed.  A difference stops all serving until a person clears it.
+
+**Never for a product.**  An object that ships is compiled by the compiler.
+
+**Exit:** under `watch`, the first tree built at each of at least 20 commits in a
+row of its history gives 5,000 hits or more and not one that differs.  Then `on`
+is opened for compiles, and the cold build is timed again.
 
 ## Not in the plan
 
