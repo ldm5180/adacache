@@ -151,6 +151,12 @@ package body Checkouts is
          Why & ": " & Found.Judged'Image & ' ' & To_String (Found.Reason));
       Assert (Found.Code = 0, Why & ": it compiles");
       Assert (not Found.False_Hit, Why & ": no false hit");
+      --  As GNAT leaves them: gprbuild compiles again when the .ali is newer.
+      Assert
+        (not Files.Is_Older
+               (Files.Look (Path (C, "obj/a.o")),
+                Files.Look (Path (C, "obj/a.ali"))),
+         Why & ": the object is no older than its .ali");
    end Expect;
 
    function Make_Folder (Path : String) return Boolean

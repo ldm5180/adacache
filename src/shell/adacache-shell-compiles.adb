@@ -52,15 +52,19 @@ package body Adacache.Shell.Compiles is
    -- Serve --
    -----------
 
-   --  The object first: an .ali that is older than its object is out of date.
+   --  The .ali and then the object, as GNAT writes them: gprbuild compiles
+   --  again when the object is the older.  The one that is there goes first,
+   --  so that it is never found beside an .ali that is not its own.
    procedure Serve
      (R    : Request;
       A    : Asks.Ask;
       From : Compile_Stores.Stored;
-      Ok   : out Boolean) is
+      Ok   : out Boolean)
+   is
+      Object : constant String := Path (R, A, ".o");
    begin
-      Files.Replace
-        (Path (R, A, ".o"), From.Object.all, Ok, Files.Shared_File);
+      Ok :=
+        Files.Look (Object).Kind = Files.Missing or else Posix.Unlink (Object);
       if Ok then
          Files.Replace
            (Path (R, A, ".ali"),
@@ -68,6 +72,9 @@ package body Adacache.Shell.Compiles is
               (To_String (From.Ali), To_String (R.Root), From.Times),
             Ok,
             Files.Shared_File);
+      end if;
+      if Ok then
+         Files.Replace (Object, From.Object.all, Ok, Files.Shared_File);
       end if;
    end Serve;
 
@@ -154,6 +161,7 @@ package body Adacache.Shell.Compiles is
          Ali_Texts.Filled (To_String (Said.Blank), Root, Said.Times),
          Ok,
          Files.Shared_File);
+      Posix.Touch (Path (R, A, ".o"));
       M.Sources := Said.Sources;
       M.Ali := Said.Blank;
       Compile_Stores.Make_Key (A, M.Sources, M.Key, Times, Ok);
