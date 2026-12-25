@@ -1,6 +1,6 @@
 with AUnit.Assertions; use AUnit.Assertions;
 
-with Adacache.Shell;           use Adacache.Shell;
+with Adacache.Shell;
 with Adacache.Shell.Processes; use Adacache.Shell.Processes;
 with Scratch;                  use Scratch;
 
