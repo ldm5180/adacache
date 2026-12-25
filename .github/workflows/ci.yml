@@ -39,6 +39,11 @@ jobs:
       - name: Run the test suite (debug -O0 and release -O3)
         run: alr --non-interactive test
 
+      - name: Show the suite's log
+        # `alr test` keeps the runner's output to a file.
+        if: failure()
+        run: cat alire/alr_test_local.log
+
   proof:
     name: SPARK proof
     runs-on: ubuntu-latest
