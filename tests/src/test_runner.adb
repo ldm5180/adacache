@@ -4,6 +4,7 @@ use type AUnit.Status;
 with AUnit.Reporter.Text;
 with AUnit.Run;
 with Adacache_Suite;
+with Scratch;
 
 procedure Test_Runner is
    function Run is new
@@ -11,6 +12,7 @@ procedure Test_Runner is
    Reporter : AUnit.Reporter.Text.Text_Reporter;
    Outcome  : AUnit.Status;
 begin
+   Scratch.Clear;
    Outcome := Run (Reporter);
    Ada.Command_Line.Set_Exit_Status
      (if Outcome = AUnit.Success
