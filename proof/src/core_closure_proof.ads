@@ -1,7 +1,19 @@
 --  Every unit of the core, so gnatprove analyses all of it.
 
-with Adacache;
-pragma Unreferenced (Adacache);
+with Adacache.Ages;
+pragma Unreferenced (Adacache.Ages);
+with Adacache.Entries;
+pragma Unreferenced (Adacache.Entries);
+with Adacache.Names;
+pragma Unreferenced (Adacache.Names);
+with Adacache.Numbers;
+pragma Unreferenced (Adacache.Numbers);
+with Adacache.Records;
+pragma Unreferenced (Adacache.Records);
+with Adacache.Settings;
+pragma Unreferenced (Adacache.Settings);
+with Adacache.Verdicts;
+pragma Unreferenced (Adacache.Verdicts);
 
 package Core_Closure_Proof
   with SPARK_Mode
