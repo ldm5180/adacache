@@ -1,5 +1,7 @@
 # adacache: remember a test's pass, and only when it is safe to
 
+**Abandoned, 2026-12-25**; the README says why.  What follows is as it stood.
+
 Status, 2026-12-25: stages 0 to 2 are done.  Stage 3 is built and its watch has
 begun: no test is skipped yet.  Stage 6, the compile cache, is built, has met its
 exit check, and serves.  The repository is public; the rest of stage 7 is still to

@@ -1,5 +1,11 @@
 # adacache
 
+> **No longer maintained (December 2026).**  It works and its tests pass, but it
+> did not pay for itself.  Rebuilding from nothing was much faster, yet that is
+> rare: in day-to-day work a tree's own `obj/` already keeps what did not change,
+> and the first 1,192 real compiles through the cache hit nothing.  The code
+> stays here to read or fork.
+
 A cache for building and testing Ada, in two parts:
 
 - **Compiles**, as ccache does for C: a unit that was compiled before, from the
