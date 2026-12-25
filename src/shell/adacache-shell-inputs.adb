@@ -6,11 +6,9 @@ with Ada.Strings.Unbounded;
 with GNAT.OS_Lib;
 with GNAT.SHA256;
 
-with Adacache.Elf;
 with Adacache.Entries;
-with Adacache.Loader_Lines;
 with Adacache.Shell.Files;
-with Adacache.Shell.Processes;
+with Adacache.Shell.Libraries;
 
 package body Adacache.Shell.Inputs is
 
@@ -182,40 +180,6 @@ package body Adacache.Shell.Inputs is
       end if;
    end Add_System;
 
-   ---------------
-   -- Loader_Of --
-   ---------------
-
-   --  The dynamic loader a program asks for, "" for a static one.
-   function Loader_Of (Source, Place : String) return String is
-      Head  : constant String := Files.Part_Of (Source, 0, Elf.Head_Size);
-      Table : Elf.Table_Place;
-      Found : Elf.Interpreter_Place;
-   begin
-      if Head'Length = Elf.Head_Size then
-         Table := Elf.Program_Table (Head);
-      end if;
-      if Table.Ok then
-         declare
-            Size : constant Natural := Table.Count * Elf.Entry_Size;
-            Text : constant String :=
-              Files.Part_Of (Source, Table.Offset, Size);
-         begin
-            if Text'Length = Size then
-               Found := Elf.Interpreter (Text);
-            end if;
-         end;
-      end if;
-      if not Found.Ok then
-         raise Cannot with Place & " is not a program this can sandbox";
-      elsif not Found.Dynamic then
-         return "";
-      end if;
-      return
-         Path : constant String :=
-           Files.Part_Of (Source, Found.Offset, Found.Length - 1);
-   end Loader_Of;
-
    -----------------
    -- Add_Library --
    -----------------
@@ -233,74 +197,28 @@ package body Adacache.Shell.Inputs is
       end if;
    end Add_Library;
 
-   -------------------
-   -- Add_Libraries --
-   -------------------
-
-   --  Every library the loader would load for the program at Place.
-   procedure Add_Libraries (S : in out State; Loader, Place : String) is
-      Answer      : Text;
-      Ok          : Boolean;
-      First, Last : Natural;
-   begin
-      Processes.Ask
-        (Loader,
-         [Loader, "--list", Place],
-         S.Result.Box.Variables,
-         Answer,
-         Ok);
-      if not Ok then
-         raise Cannot with Place & ": its libraries cannot be listed";
-      end if;
-      First := 1;
-      while First <= Unbounded.Length (Answer) loop
-         Last := Unbounded.Index (Answer, [1 => New_Line], First);
-         Last := (if Last = 0 then Unbounded.Length (Answer) + 1 else Last);
-         declare
-            Line  : constant String (1 .. Last - First) :=
-              Unbounded.Slice (Answer, First, Last - 1);
-            Found : constant Loader_Lines.Line_Found :=
-              Loader_Lines.Read (Line);
-         begin
-            case Found.Kind is
-               when Loader_Lines.Library    =>
-                  Add_Library (S, Line (Found.First .. Found.Last));
-
-               when Loader_Lines.Kernel_Own =>
-                  null;
-
-               when Loader_Lines.Missing    =>
-                  raise Cannot with Place & " lacks a library:" & Line;
-
-               when Loader_Lines.Strange    =>
-                  raise Cannot with Place & ": the loader says " & Line;
-            end case;
-         end;
-         First := Last + 1;
-      end loop;
-   end Add_Libraries;
-
    -----------------
    -- Add_Program --
    -----------------
 
    procedure Add_Program (S : in out State; Place : String) is
-      Source : constant String := Real_Of (S, Place);
-      Found  : constant Files.Status := Files.Look (Source);
+      Source  : constant String := Real_Of (S, Place);
+      Found   : constant Files.Status := Files.Look (Source);
+      Paths   : Word_List;
+      Problem : Text;
    begin
       if Found.Kind /= Files.Ordinary then
          raise Cannot with Place & " is not a file";
       end if;
       Add_File (S, Records.Program, Source, Place, Found);
       Show (S, Source, Place);
-      declare
-         Loader : constant String := Loader_Of (Source, Place);
-      begin
-         if Loader /= "" then
-            Add_Library (S, Loader);
-            Add_Libraries (S, Loader, Place);
-         end if;
-      end;
+      Libraries.List (Place, S.Result.Box.Variables, Paths, Problem);
+      if Problem /= "" then
+         raise Cannot with To_String (Problem);
+      end if;
+      for Path of Paths loop
+         Add_Library (S, Path);
+      end loop;
    end Add_Program;
 
    -------------------
