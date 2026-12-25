@@ -63,7 +63,8 @@ package body Adacache_Config_Lines_Tests is
       pragma Unreferenced (T);
    begin
       Assert (Read ("   package Compiler is").Kind = Compiler_Package, "one");
-      Assert (Read ("package Compiler  is ").Kind = Compiler_Package, "blanks");
+      Assert
+        (Read ("package Compiler  is ").Kind = Compiler_Package, "blanks");
       Assert (Read ("   package Binder is").Kind = Other_Package, "another");
       Assert (Read ("package Compilers is").Kind = Other_Package, "like it");
       Assert (Read ("end Compiler;").Kind = Other, "its end");

@@ -8,6 +8,8 @@ with Adacache.Compile_Entries;
 pragma Unreferenced (Adacache.Compile_Entries);
 with Adacache.Config_Lines;
 pragma Unreferenced (Adacache.Config_Lines);
+with Adacache.Dates;
+pragma Unreferenced (Adacache.Dates);
 with Adacache.Elf;
 pragma Unreferenced (Adacache.Elf);
 with Adacache.Entries;

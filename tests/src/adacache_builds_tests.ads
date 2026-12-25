@@ -1,6 +1,7 @@
 with AUnit.Test_Cases;
 
 --  Whole builds by gprbuild, with the configuration the tool writes.
+
 package Adacache_Builds_Tests is
 
    type Test is new AUnit.Test_Cases.Test_Case with null record;

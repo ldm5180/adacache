@@ -5,6 +5,7 @@ with Adacache_Ali_Lines_Tests;
 with Adacache_Builds_Tests;
 with Adacache_Compile_Entries_Tests;
 with Adacache_Config_Lines_Tests;
+with Adacache_Dates_Tests;
 with Adacache_Elf_Tests;
 with Adacache_Entries_Tests;
 with Adacache_Journal_Tests;
@@ -47,6 +48,7 @@ package body Adacache_Suite is
       Add (new Adacache_Loader_Lines_Tests.Test);
       Add (new Adacache_Journal_Tests.Test);
       Add (new Adacache_Switches_Tests.Test);
+      Add (new Adacache_Dates_Tests.Test);
       Add (new Adacache_Ali_Lines_Tests.Test);
       Add (new Adacache_Config_Lines_Tests.Test);
       Add (new Adacache_Compile_Entries_Tests.Test);

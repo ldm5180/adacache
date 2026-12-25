@@ -3,6 +3,7 @@ with Ada.Strings.Unbounded;
 
 with Adacache.Ali_Lines;
 with Adacache.Compile_Entries;
+with Adacache.Dates;
 with Adacache.Journal;
 with Adacache.Names;
 with Adacache.Numbers;
@@ -30,8 +31,9 @@ package body Adacache.Shell.Compiles is
    Most_Objects : constant := 5 * 2**30;
    Most_Lists   : constant := 2**28;
 
-   --  The unit that puts the date and the time into an object.
-   Tells_Time : constant String := "g-souinf.ads";
+   --  GNAT.Source_Info, which declares the functions that tell the date and
+   --  the time.  A source that uses one names it itself.
+   Declares_Dates : constant String := "g-souinf.ads";
 
    --  What a compile made, as it would be stored.
    type Made is record
@@ -69,6 +71,23 @@ package body Adacache.Shell.Compiles is
       end if;
    end Serve;
 
+   -------------------
+   -- May_Tell_Date --
+   -------------------
+
+   --  One that cannot be read may.
+   function May_Tell_Date (Path : String) return Boolean is
+      Whole : Files.Text_Access;
+      Ok    : Boolean;
+   begin
+      Files.Read_Whole (Path, Compile_Entries.Max_Part, Whole, Ok);
+      return
+         Result : constant Boolean := not Ok or else Dates.May_Tell (Whole.all)
+      do
+         Files.Free (Whole);
+      end return;
+   end May_Tell_Date;
+
    -----------------
    -- Check_Sources --
    -----------------
@@ -90,8 +109,8 @@ package body Adacache.Shell.Compiles is
                then (others => <>)
                else Files.Look (Files.Resolved (Place)));
          begin
-            if Name = Tells_Time then
-               M.Problem := +"the date and the time are in it";
+            if Name /= Declares_Dates and then May_Tell_Date (Place) then
+               M.Problem := +(Name & " may put the date or the time in it");
             elsif Found.Kind /= Files.Ordinary
               or else Ali_Texts.Time_Of (Found.Modified) /= Said.Times (I)
             then

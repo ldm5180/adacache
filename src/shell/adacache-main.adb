@@ -65,7 +65,8 @@ procedure Adacache.Main is
    end Compile_Plainly;
 
    function Compile_It (P : Options.Parsed) return Integer is
-      Asked_Rate : constant String := To_String (Variable ("ADACACHE_RECHECK"));
+      Asked_Rate : constant String :=
+        To_String (Variable ("ADACACHE_RECHECK"));
       Mode       : Settings.Run_Mode;
       Rate       : Settings.Recheck_Rate := Settings.Compile_Recheck;
       Unused     : Boolean;
@@ -107,10 +108,7 @@ procedure Adacache.Main is
       Problem : Text;
    begin
       Configs.Write
-        (To_String (P.Root),
-         To_String (P.Output),
-         P.Request.Command,
-         Problem);
+        (To_String (P.Root), To_String (P.Output), P.Request.Command, Problem);
       if Problem = "" then
          return 0;
       end if;

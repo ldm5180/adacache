@@ -236,6 +236,57 @@ package body Adacache_Shell_Compiles_Tests is
          & LF,
          "the time in the object",
          Code => 0);
+      --  The time is asked for in a spec, and is in the object of its user.
+      Write
+        (C,
+         "src/clock.ads",
+         "with GNAT.Source_Info;"
+         & LF
+         & "package Clock is"
+         & LF
+         & "   procedure Put (T : String := GNAT.Source_Info.Compilation_Time);"
+         & LF
+         & "end Clock;"
+         & LF);
+      Refuse
+        ("user.adb",
+         "with Clock; procedure User is begin Clock.Put; end User;" & LF,
+         "the time from a spec",
+         Code => 0);
+      --  GNAT knows the function by its name, whoever declares it.
+      Refuse
+        ("own.adb",
+         "with GNAT.IO;"
+         & LF
+         & "procedure Own is"
+         & LF
+         & "   function Compilation_Date return String;"
+         & LF
+         & "   pragma Import (Intrinsic, Compilation_Date);"
+         & LF
+         & "begin"
+         & LF
+         & "   GNAT.IO.Put (Compilation_Date);"
+         & LF
+         & "end Own;"
+         & LF,
+         "the date from a function of one's own",
+         Code => 0);
+      --  Its line is no time.
+      Write
+        (C,
+         "src/line.adb",
+         "with GNAT.Source_Info; with GNAT.IO;"
+         & LF
+         & "procedure Line is"
+         & LF
+         & "begin"
+         & LF
+         & "   GNAT.IO.Put (GNAT.Source_Info.Line);"
+         & LF
+         & "end Line;"
+         & LF);
+      Assert (Compile (S, C, Unit => "line.adb").Stored, "the line is stored");
    end Test_Not_Stored;
 
    --  Nothing is compiled here then: the caller does, as without the cache.

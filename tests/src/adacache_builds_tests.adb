@@ -59,10 +59,8 @@ package body Adacache_Builds_Tests is
          & LF);
       Write ("src/p.ads", "package P is procedure Q; end P;" & LF);
       Write
-        ("src/p.adb",
-         "package body P is procedure Q is null; end P;" & LF);
-      Write
-        ("src/a.adb", "with P; procedure A is begin P.Q; end A;" & LF);
+        ("src/p.adb", "package body P is procedure Q is null; end P;" & LF);
+      Write ("src/a.adb", "with P; procedure A is begin P.Q; end A;" & LF);
       return B;
    end New_Tree;
 
@@ -82,7 +80,7 @@ package body Adacache_Builds_Tests is
          Found ("gprbuild"),
          ["gprbuild", "-q", "-p", "--config=adacache.cgpr", "-P", "t.gpr"],
          Code => 0);
-      Expect_Program (B, Top_Dir (B) & "/obj/a", ["a"], Code => 0);
+      Expect_Program (B, Top_Dir (B) & "/obj/a", ["obj/a"], Code => 0);
    end Build;
 
    procedure Expect_Stat (B : Bench; Label, Value : String) is
@@ -95,8 +93,7 @@ package body Adacache_Builds_Tests is
    procedure Clean (B : Bench) is
       Ok : Boolean := True;
    begin
-      for Name of
-        Word_List'["a.o", "a.ali", "p.o", "p.ali", "a", "a.bexch"]
+      for Name of Word_List'["a.o", "a.ali", "p.o", "p.ali", "a", "a.bexch"]
       loop
          GNAT.OS_Lib.Delete_File (Top_Dir (B) & "/obj/" & Name, Ok);
          Assert (Ok, Name & " was made");
@@ -184,7 +181,8 @@ package body Adacache_Builds_Tests is
             Code => 1,
             Says => "none.adb");
       end loop;
-      Expect_Tool (B, ["compile", "--", "/none/such", "-c"], 127, "/none/such");
+      Expect_Tool
+        (B, ["compile", "--", "/none/such", "-c"], 127, "/none/such");
    end Test_Compile;
 
    overriding
