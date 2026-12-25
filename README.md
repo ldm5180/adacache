@@ -12,6 +12,16 @@ runs, and adacache reports which runs it would have skipped, and whether that
 would have been right.  See [PLAN.md](PLAN.md) for the safety rules and the
 stages.
 
+## Install
+
+From source, on Linux, with [Alire](https://alire.ada.dev) and `bwrap`
+(bubblewrap):
+
+```sh
+git clone https://github.com/ldm5180/adacache.git
+cd adacache && alr build --release    # bin/adacache
+```
+
 ## Use
 
 Put `adacache run`, a name and what the command reads before a test command:

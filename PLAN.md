@@ -1,8 +1,8 @@
 # adacache: remember a test's pass, and only when it is safe to
 
-Status, 2026-12-24: stages 0 to 2 are done, but for their run in CI, which
-waits for a repository on GitHub.  Stage 3 is built and its watch has not begun:
-nothing is skipped yet.
+Status, 2026-12-24: stages 0 to 2 are done.  Stage 3 is built and its watch has
+not begun: nothing is skipped yet.  The repository is public; the rest of stage 7
+is still to come.
 
 adacache runs a test command and remembers that it passed.  Asked to run it
 again with nothing changed, it replays the stored output and does not run it.
@@ -44,9 +44,8 @@ visible.
 | [sml-ada](https://github.com/ldm5180/sml-ada) (public, MIT) | The worked example.  One AUnit runner, `tests/bin/<mode>/test_runner`, built in debug and release: small enough to follow every step, and anyone can repeat it. |
 | the private tree measured above | The load.  41 runners, long suites, coverage builds: it decides whether the time saved is worth it. |
 
-Other public Ada projects are welcome as users once adacache is public.  Until
-then sml-ada uses it only on a developer's machine: its public CI could not
-fetch a private tool, and nothing in its repository should require one.
+Other public Ada projects are welcome as users.  Until stage 4 serves hits it
+saves nobody any time, so no project should require it yet.
 
 ## The safety rules
 
@@ -179,7 +178,7 @@ Every stage is test first, and ends with its exit check met.
 | 4 | `on`, for sml-ada and for release runs of the private tree's longest suites that qualify | two weeks with no failed recheck |
 | 5 | `--save`, for coverage counters | a restored coverage report equals a real one, for every crate |
 | 6 | Compile cache: decide | see below |
-| 7 | Go public, when the owner says so | the README's example is sml-ada, and works from a fresh clone; one project by someone else uses it; then an Alire release |
+| 7 | A release: the repository is public already | the README's example is sml-ada, and works from a fresh clone; one project by someone else uses it; then an Alire release |
 
 **What stage 2 found.**  sml-ada's runner passes in both modes with nothing
 declared but itself.  Of the private tree's 41 release runners 39 pass, seeing
@@ -268,6 +267,6 @@ only if it saves minutes.  If so, it must also:
 - **Name:** adacache.
 - **Licence:** MIT, the same as sml-ada (`LICENSE`).
 - **First users:** sml-ada, in public, beside the private tree.
-- **Visibility:** private for now.  Stage 7 waits for the owner to say otherwise.
+- **Visibility:** public, from the first push.
 - **Expiry and recheck:** midnight and one in twenty by default, both
   configurable.
