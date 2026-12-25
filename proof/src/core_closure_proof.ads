@@ -2,6 +2,12 @@
 
 with Adacache.Ages;
 pragma Unreferenced (Adacache.Ages);
+with Adacache.Ali_Lines;
+pragma Unreferenced (Adacache.Ali_Lines);
+with Adacache.Compile_Entries;
+pragma Unreferenced (Adacache.Compile_Entries);
+with Adacache.Config_Lines;
+pragma Unreferenced (Adacache.Config_Lines);
 with Adacache.Elf;
 pragma Unreferenced (Adacache.Elf);
 with Adacache.Entries;
@@ -18,6 +24,8 @@ with Adacache.Records;
 pragma Unreferenced (Adacache.Records);
 with Adacache.Settings;
 pragma Unreferenced (Adacache.Settings);
+with Adacache.Switches;
+pragma Unreferenced (Adacache.Switches);
 with Adacache.Verdicts;
 pragma Unreferenced (Adacache.Verdicts);
 
