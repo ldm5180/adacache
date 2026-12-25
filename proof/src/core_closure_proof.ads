@@ -6,6 +6,8 @@ with Adacache.Elf;
 pragma Unreferenced (Adacache.Elf);
 with Adacache.Entries;
 pragma Unreferenced (Adacache.Entries);
+with Adacache.Journal;
+pragma Unreferenced (Adacache.Journal);
 with Adacache.Loader_Lines;
 pragma Unreferenced (Adacache.Loader_Lines);
 with Adacache.Names;

@@ -34,17 +34,18 @@ package body Adacache.Shell.Files is
          return (others => <>);
       end if;
       return
-        (Kind  =>
+        (Kind     =>
            (case F.Mode / Kind_Unit is
               when Ordinary_Bits => Ordinary,
               when Folder_Bits   => Folder,
               when Link_Bits     => Link,
               when others        => Other),
-         Mode  => F.Mode mod Kind_Unit,
-         Owner => F.Owner,
-         Group => F.Group,
-         Size  => F.Size,
-         Trace =>
+         Mode     => F.Mode mod Kind_Unit,
+         Owner    => F.Owner,
+         Group    => F.Group,
+         Size     => F.Size,
+         Modified => F.Modified,
+         Trace    =>
            +(F.Mode'Image
              & F.Inode'Image
              & F.Size'Image

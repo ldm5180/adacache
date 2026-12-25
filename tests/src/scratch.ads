@@ -17,6 +17,12 @@ package Scratch is
    --  Text in the file, and its last-modified time as it was.
    procedure Put_Keeping_Time (Path, Text : String);
 
+   --  As if last used years ago.
+   procedure Age (Path : String);
+
+   --  Anyone may write in it.
+   procedure Open_Up (Path : String);
+
    procedure Link (Path, Target : String);
    procedure Copy_Program (From, To : String);
 

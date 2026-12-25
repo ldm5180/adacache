@@ -13,7 +13,7 @@ is
    Current : constant String := "1";
 
    --  The most output, of each stream, an entry keeps.
-   Max_Output : constant := 2**20;
+   Max_Output : constant := 2**22;
 
    Max_Text : constant := 3 * Max_Output;
 

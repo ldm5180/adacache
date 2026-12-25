@@ -1,6 +1,8 @@
 # adacache: remember a test's pass, and only when it is safe to
 
-Status: a plan; nothing is built.  Written 2026-12-24.
+Status, 2026-12-24: stages 0 to 2 are done, but for their run in CI, which
+waits for a repository on GitHub.  Stage 3 is built and its watch has not begun:
+nothing is skipped yet.
 
 adacache runs a test command and remembers that it passed.  Asked to run it
 again with nothing changed, it replays the stored output and does not run it.
@@ -87,8 +89,9 @@ that `"ab" "c"` and `"a" "bc"` can never give the same key:
 - every declared file: path, content, mode, and a link's target
 - every declared directory: its full listing too, so an added file is a miss
 - the declared environment variables and their values; all others are removed
-- the time zone file
-- the kernel release, processor model and processor count
+- the time zone files
+- the kernel's release and version, the processor's model and flags, which
+  processors are online and allowed, the user, and the resource limits
 - the sandbox program's hash and the options it is given
 
 The date and the settings are not in the key.  An entry records when its real
@@ -112,13 +115,15 @@ so sharing can be considered after stage 5.
 | `--write DIR` | an empty directory the command may write in; discarded |
 | `--save DIR` | as `--write`, but stored with the pass and restored on a hit |
 | `--env NAME` | passed through, its value in the key |
+| `--tool PROGRAM` | another program the command runs, shown and hashed with its libraries |
+| `--proc` | the command's own processes under `/proc`; everything else there refuses to open |
 
 `ADACACHE` is `off`, `watch` or `on`:
 
-- `off`: run, store nothing.
+- `off`: run as if adacache were not there: no sandbox, nothing stored.
 - `watch`: always run; store passes, and report what would have been skipped
   and whether it still passed.  **This is the default.**
-- `on`: serve hits.
+- `on`: serve hits.  Until stage 4 opens it, it watches, and says so.
 
 Also `adacache stats`, `adacache clear` and `adacache why NAME`, which says which
 input made the last run a miss.
@@ -169,12 +174,19 @@ Every stage is test first, and ends with its exit check met.
 |---|---|---|
 | 0 | Crate, CI, test and proof set-up | an empty suite and an empty proof pass in CI |
 | 1 | Key encoding, entry format, decision function | proved; every line of "Must miss" that concerns the key, expiry or settings has a test |
-| 2 | The sandbox runner, with `off` only | sml-ada's runner in both modes, and the private tree's 38, pass through it with **only** their libraries and declared paths visible, not all of `/usr` |
+| 2 | The sandbox runner | sml-ada's runner in both modes, and the private tree's 38, pass through it with **only** their libraries and declared paths visible, not all of `/usr` |
 | 3 | The store, and `watch` | 300 would-be hits over at least two weeks of normal work, with none that then failed |
 | 4 | `on`, for sml-ada and for release runs of the private tree's longest suites that qualify | two weeks with no failed recheck |
 | 5 | `--save`, for coverage counters | a restored coverage report equals a real one, for every crate |
 | 6 | Compile cache: decide | see below |
 | 7 | Go public, when the owner says so | the README's example is sml-ada, and works from a fresh clone; one project by someone else uses it; then an Alire release |
+
+**What stage 2 found.**  sml-ada's runner passes in both modes with nothing
+declared but itself.  Of the private tree's 41 release runners 39 pass, seeing
+only their libraries and what is declared; the two left use the network.  Seven
+of the 39 look at themselves under `/proc`, or run small programs: that is why
+`--proc` and `--tool` exist.  A second run of each of the 39 was a hit, and
+passed.  Coverage builds wait for stage 5.
 
 **Stop rules.**
 
@@ -215,6 +227,12 @@ file, opening a connection, writing outside a `--write` directory.
   in the afternoon can be served its morning pass that same day, or for longer
   under a longer expiry.  Rules 5, 7 and 10 narrow this; they do not remove it.
 - **Races inside a test.**  Same answer: a lucky pass can live until it expires.
+- **A test sees some things no key can hold**, such as its process number and
+  random numbers.  Rules 5 and 10 are the answer to these too.
+- **Trouble with the sandbox can fail a command.**  If the disk fills while it
+  runs, or `bwrap` cannot set up what was asked, the command fails where it
+  might have passed without adacache.  It never passes where it would have
+  failed.
 - **Linux only.**  Elsewhere every command simply runs.
 - **Whole commands, not single tests.**  Any code change makes a new executable,
   so remembering single tests inside it would save almost nothing.

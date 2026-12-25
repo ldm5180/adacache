@@ -27,6 +27,9 @@ package Adacache.Shell is
 
    subtype Word_List is Word_Lists.Vector;
 
+   function "=" (Left, Right : Word_List) return Boolean
+   renames Word_Lists."=";
+
    subtype Digest_Text is String (1 .. Names.Digest_Length);
 
 end Adacache.Shell;

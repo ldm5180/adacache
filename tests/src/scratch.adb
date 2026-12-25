@@ -87,6 +87,16 @@ package body Scratch is
       Shell_Out ("touch -r '" & Path & ".time' '" & Path & "'");
    end Put_Keeping_Time;
 
+   procedure Age (Path : String) is
+   begin
+      Shell_Out ("touch -d 2001-01-01 '" & Path & "'");
+   end Age;
+
+   procedure Open_Up (Path : String) is
+   begin
+      Shell_Out ("chmod 777 '" & Path & "'");
+   end Open_Up;
+
    procedure Link (Path, Target : String) is
    begin
       AUnit.Assertions.Assert

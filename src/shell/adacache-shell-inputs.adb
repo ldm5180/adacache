@@ -431,14 +431,15 @@ package body Adacache.Shell.Inputs is
       return Hex;
    end Hashed;
 
-   ---------------
-   -- Add_Tools --
-   ---------------
+   -------------
+   -- Add_Own --
+   -------------
 
    --  This program and the sandbox: another of either is another key.
-   procedure Add_Own (S : in out State) is
+   procedure Add_Own (S : in out State; Name : Text) is
       Options : Text;
    begin
+      Add (S, Records.Command_Name, "name", To_String (Name));
       Add (S, Records.Format, "format", Entries.Current);
       Add (S, Records.Tool, "adacache", Hashed ("/proc/self/exe"));
       for Word of Boxes.Fixed_Options loop
@@ -480,6 +481,42 @@ package body Adacache.Shell.Inputs is
       end loop;
    end Add_Writes;
 
+   --------------
+   -- Add_Proc --
+   --------------
+
+   --  Each thing in /proc that is no process is hidden by name, from this
+   --  kernel's own list.  A link there leads to the command's own.
+   procedure Add_Proc (S : in out State) is
+      Names : Word_List;
+      Ok    : Boolean;
+      Shut  : Text;
+   begin
+      Files.Names_In ("/proc", Names, Ok);
+      if not Ok then
+         raise Cannot with "/proc cannot be listed";
+      end if;
+      S.Result.Box.Own_Proc := True;
+      for Name of Names loop
+         if Name (Name'First) not in '0' .. '9' then
+            case Files.Look ("/proc/" & Name).Kind is
+               when Files.Link   =>
+                  null;
+
+               when Files.Folder =>
+                  S.Result.Box.Emptied.Append ("/proc/" & Name);
+
+               when others       =>
+                  --  A device shown without leave to open it.
+                  S.Result.Box.Hidden.Append
+                    (Boxes.Bind'(+"/dev/null", +("/proc/" & Name)));
+            end case;
+            Unbounded.Append (Shut, " " & Name);
+         end if;
+      end loop;
+      Add (S, Records.Box, "its own /proc, less", To_String (Shut));
+   end Add_Proc;
+
    -----------------
    -- Add_Command --
    -----------------
@@ -505,9 +542,9 @@ package body Adacache.Shell.Inputs is
       S.Result.Box.Command := Command;
       S.Result.Box.Working_Dir := R.Working_Dir;
       S.Result.Box.Program := +Files.Absolute (Command (1), Dir);
-      Add (S, Records.Working_Dir, Dir, "");
-      for Word of Command loop
-         Add (S, Records.Argument, Word, "");
+      Add (S, Records.Working_Dir, "working folder", Dir);
+      for I in 1 .. Natural (Command.Length) loop
+         Add (S, Records.Argument, "argument" & I'Image, Command (I));
       end loop;
       Add_Program (S, To_String (S.Result.Box.Program));
    end Add_Command;
@@ -535,7 +572,7 @@ package body Adacache.Shell.Inputs is
       S   : State;
       Dir : constant String := To_String (R.Working_Dir);
    begin
-      Add_Own (S);
+      Add_Own (S, R.Name);
       Add_Machine (S);
       --  Before any program: the loader is asked under these.
       Add_Variables (S, R.Variables);
@@ -549,6 +586,9 @@ package body Adacache.Shell.Inputs is
       Add_System (S, "/etc/localtime");
       Add_System (S, "/etc/timezone");
       Add_System (S, "/etc/ld.so.cache");
+      if R.Own_Proc then
+         Add_Proc (S);
+      end if;
       Add_Writes (S, R);
       S.Result.Key := Key_Of (S.Result.Items);
       S.Result.Stamp := GNAT.SHA256.Digest (S.Traces);

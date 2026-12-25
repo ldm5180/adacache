@@ -13,7 +13,8 @@ project Test_Adacache is
    for Object_Dir use "obj/" & Mode;
    for Exec_Dir use "bin/" & Mode;
    for Create_Missing_Dirs use "True";
-   for Main use ("test_runner.adb");
+   --  tool_main is the tool itself, and probe the command its tests run.
+   for Main use ("test_runner.adb", "tool_main.adb", "probe.adb");
 
    package Compiler is
       Common := ("-g", "-gnata", "-gnatwa", "-gnatwe", "-gnat2022");

@@ -19,6 +19,9 @@ package Adacache.Shell.Boxes is
       Shown       : Bind_Lists.Vector;   --  to read only
       Writable    : Bind_Lists.Vector;
       Variables   : Word_List;           --  NAME=VALUE
+      Own_Proc    : Boolean := False;    --  /proc, less what is hidden
+      Hidden      : Bind_Lists.Vector;   --  files there that cannot be read
+      Emptied     : Word_List;           --  folders there
    end record;
 
    --  What every box is asked for, before what is in this one.

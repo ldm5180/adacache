@@ -20,6 +20,9 @@ package Adacache.Shell.Posix is
 
    function Facts_Of (Path : String) return File_Facts;
 
+   --  This process's user.
+   function Own_User return Long_Long_Integer;
+
    --  The link's target, "" when Path is no link.
    function Read_Link (Path : String) return String;
 
@@ -70,6 +73,9 @@ private
       Mask   : unsigned;
       Result : System.Address) return int
    with Import, Convention => C, External_Name => "statx";
+
+   function C_Getuid return unsigned
+   with Import, Convention => C, External_Name => "getuid";
 
    function C_Readlink
      (Path : char_array; Buffer : System.Address; Size : size_t)

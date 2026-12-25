@@ -76,6 +76,9 @@ package body Adacache.Shell.Posix is
          Modified_Nanos => Natural (B.Modified.Nanos));
    end Facts_Of;
 
+   function Own_User return Long_Long_Integer
+   is (Long_Long_Integer (C_Getuid));
+
    ---------------
    -- Read_Link --
    ---------------

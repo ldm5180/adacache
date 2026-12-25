@@ -17,6 +17,7 @@ package Adacache.Shell.Inputs is
       Tools       : Word_List;  --  programs to show, with their libraries
       Writes      : Word_List;  --  folders to write in, empty at the start
       Variables   : Word_List;  --  names to pass through
+      Own_Proc    : Boolean := False;  --  to show its own processes
    end record;
 
    type Item is record

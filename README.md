@@ -7,7 +7,50 @@ and Gherkin feature runners.
 **When in doubt, it runs.**  A needless run costs seconds; a false pass hides a
 bug.
 
-Under construction: see [PLAN.md](PLAN.md) for the safety rules and the stages.
+**It does not skip anything yet.**  Today it only watches: every command really
+runs, and adacache reports which runs it would have skipped, and whether that
+would have been right.  See [PLAN.md](PLAN.md) for the safety rules and the
+stages.
+
+## Use
+
+Put `adacache run`, a name and what the command reads before a test command:
+
+```sh
+adacache run --name parser-tests --read tests/data/parser -- \
+  bin/release/parser_tests
+```
+
+The command runs in a `bwrap` sandbox that holds its own executable, the
+libraries that loads, and what is declared.  Nothing else is there, so a file
+you forgot makes the test fail instead of making a stale pass:
+
+| option | the command may |
+|---|---|
+| `--read PATH` | read a file or folder |
+| `--write FOLDER` | write in a folder, empty at the start and discarded after |
+| `--tool PROGRAM` | run another program, with its libraries |
+| `--env VARIABLE` | see an environment variable |
+| `--proc` | see its own processes in `/proc` |
+
+It has no network.  A test that needs one, or that depends on the time of day,
+should not be run this way.
+
+What it says goes to standard error, each line beginning `adacache: `.  Then:
+
+```sh
+adacache stats               # what skipping would have saved, and any false hit
+adacache why parser-tests    # which input made the last run a new one
+adacache clear parser-tests  # let a name go on after a false hit
+ADACACHE=off make test       # run everything as if adacache were not there
+```
+
+A pass expires at midnight, and one hit in twenty is run anyway.  `--expire`
+and `--recheck`, or `ADACACHE_EXPIRE` and `ADACACHE_RECHECK`, change that; when
+both are given the stricter holds.  Neither matters until hits are served.
+
+Passes are kept in `$XDG_CACHE_HOME/adacache` (`~/.cache/adacache`).  Linux
+only.
 
 ## Develop
 
@@ -18,7 +61,7 @@ make prove    # SPARK proof of the core
 make help     # all targets
 ```
 
-Needs Alire, and `bwrap` (bubblewrap) for the sandbox tests.  Conventions are in
+Needs Alire, and `bwrap` (bubblewrap), which the suite runs for real.  Conventions are in
 [CLAUDE.md](CLAUDE.md).
 
 ## License

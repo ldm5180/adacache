@@ -29,6 +29,19 @@ package body Adacache_Shell_Inputs_Tests is
         Reads       => ["data"],
         others      => <>));
 
+   --  Where the box shows the library Program loads by that name.
+   function Loaded (Program, Name : String) return String is
+      R : Request := Asked (Tree);
+   begin
+      R.Command := [Program];
+      for B of Gather (R).Box.Shown loop
+         if Has (To_String (B.Place), "/" & Name) then
+            return To_String (B.Source);
+         end if;
+      end loop;
+      return "";
+   end Loaded;
+
    function Key_Of (R : Request) return String is
       G : constant Gathered := Gather (R);
    begin
@@ -92,6 +105,24 @@ package body Adacache_Shell_Inputs_Tests is
       Append (Top & "/true", "x");
       Assert (Key_Of (R) /= Was, "a byte more");
    end Test_Program;
+
+   procedure Test_Library (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+      Top     : constant String := Tree;
+      Library : constant String := Top & "/libc.so.6";
+      R       : Request := Asked (Top);
+   begin
+      R.Variables := ["LD_LIBRARY_PATH"];
+      Set_It ("LD_LIBRARY_PATH", Top);
+      Copy_Program (Loaded ("/bin/true", "libc.so.6"), Library);
+      declare
+         Was : constant String := Key_Of (R);
+      begin
+         Append (Library, "x");
+         Assert (Key_Of (R) /= Was, "one byte more in a library");
+      end;
+      Unset_It ("LD_LIBRARY_PATH");
+   end Test_Library;
 
    procedure Test_Arguments (T : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (T);
@@ -243,6 +274,8 @@ package body Adacache_Shell_Inputs_Tests is
          "a mode bit or a link's target is another key");
       Register_Routine
         (T, Test_Program'Access, "one byte of the program is another key");
+      Register_Routine
+        (T, Test_Library'Access, "one byte of a library is another key");
       Register_Routine
         (T,
          Test_Arguments'Access,

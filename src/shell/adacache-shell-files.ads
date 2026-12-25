@@ -12,6 +12,7 @@ package Adacache.Shell.Files is
       Mode         : Natural := 0;  --  the permissions
       Owner, Group : Long_Long_Integer := 0;
       Size         : Long_Long_Integer := 0;
+      Modified     : Long_Long_Integer := 0;  --  seconds
       Trace        : Text;
    end record;
 

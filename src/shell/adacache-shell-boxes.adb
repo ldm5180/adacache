@@ -52,6 +52,27 @@ package body Adacache.Shell.Boxes is
       end loop;
    end Add_Variables;
 
+   --------------
+   -- Add_Proc --
+   --------------
+
+   --  The loader finds a library beside the program by /proc/self/exe.  The
+   --  rest of /proc would show the command what nobody declared: when it is
+   --  asked for, all but the command's own processes is hidden.
+   procedure Add_Proc (Words : in out Word_List; B : Box) is
+   begin
+      if not B.Own_Proc then
+         Words.Append_Vector
+           (["--symlink", To_String (B.Program), "/proc/self/exe"]);
+         return;
+      end if;
+      Words.Append_Vector (["--proc", "/proc"]);
+      Add_Binds (Words, "--ro-bind", B.Hidden);
+      for Folder of B.Emptied loop
+         Words.Append_Vector (["--tmpfs", Folder, "--remount-ro", Folder]);
+      end loop;
+   end Add_Proc;
+
    ---------------
    -- Arguments --
    ---------------
@@ -61,10 +82,7 @@ package body Adacache.Shell.Boxes is
       Dir   : constant String := To_String (B.Working_Dir);
    begin
       Words.Append_Vector (["--dir", Dir]);
-      --  The loader finds a library beside the program by this link; the rest
-      --  of /proc would show the command what nobody declared.
-      Words.Append_Vector
-        (["--symlink", To_String (B.Program), "/proc/self/exe"]);
+      Add_Proc (Words, B);
       Add_Binds (Words, "--ro-bind", B.Shown);
       Add_Binds (Words, "--bind", B.Writable);
       Add_Variables (Words, B.Variables);
