@@ -6,6 +6,9 @@ is
    Switches_Words : constant String :=
      "forLeading_Required_Switches(""Ada"")use";
 
+   Compiler_Words : constant String := "packageCompileris";
+   Package_Words  : constant String := "package";
+
    subtype Line_Text is String
    with
      Predicate => Line_Text'First = 1 and then Line_Text'Last in 0 .. Max_Line;
@@ -68,7 +71,11 @@ is
       Driver   : constant Natural := Past (Line, Driver_Words);
       Switches : constant Natural := Past (Line, Switches_Words);
    begin
-      if Driver > 0 then
+      if Past (Line, Compiler_Words) = Line'Last + 1 then
+         return (Kind => Compiler_Package, others => <>);
+      elsif Past (Line, Package_Words) > 0 then
+         return (Kind => Other_Package, others => <>);
+      elsif Driver > 0 then
          return Read_Driver (Line, Driver);
       elsif Switches > 0 then
          return

@@ -98,6 +98,7 @@ is
         | "-gnatWe"
         | "-gnatW8"
         | "-gnatWb"
+        | "-gnaty"
         | "-gnatiw");
 
    --  A path ending in a GNAT source's extension, with a name before it.

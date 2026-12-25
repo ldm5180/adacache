@@ -10,17 +10,28 @@ is
    No_Time : constant String (1 .. Stamp_Length) := [others => '0'];
 
    Mapped_Head : constant String := "A " & Map_Switch;
+   Quiet_Line  : constant String := "A " & Quiet_Switch;
 
    function Starts (Line, Head : String) return Boolean
    is (Line'Length >= Head'Length
        and then Line (Line'First .. Line'First + (Head'Length - 1)) = Head)
    with Pre => Line'First = 1 and then Head'First = 1;
 
+   --  The name is a path from "/" or from "@/".
+   function Is_Whole (Line : String) return Boolean
+   is (Line (Line'First + 2) = '/'
+       or else (Line'Last > Name_First
+                and then Line (Line'First + 2 .. Line'First + 3) = "@/"))
+   with Pre => Line'First = 1 and then Line'Last in Name_First .. Max_Line;
+
    ---------------
    -- Read_Name --
    ---------------
 
-   --  A source's line: a plain file name, tabs, the time, a blank.
+   function Is_Blank (C : Character) return Boolean
+   is (C in ' ' | Tab);
+
+   --  A source's line: a name, tabs or blanks, the time, a blank.
    function Read_Name (Line : String) return Line_Found
    with
      Pre  => Line'First = 1 and then Line'Last in Name_First .. Max_Line,
@@ -41,16 +52,18 @@ is
       Last  : Natural := Name_First - 1;
       Stamp : Positive;
    begin
-      while Last < Line'Last and then Line (Last + 1) /= Tab loop
+      while Last < Line'Last and then not Is_Blank (Line (Last + 1)) loop
          pragma Loop_Invariant (Last in Name_First - 1 .. Line'Last - 1);
          pragma Loop_Variant (Increases => Last);
-         if Line (Last + 1) in ' ' | '"' | '/' then
+         if Line (Last + 1) = '"'
+           or else (Line (Last + 1) = '/' and then not Is_Whole (Line))
+         then
             return (others => <>);
          end if;
          Last := Last + 1;
       end loop;
       Stamp := Last + 1;
-      while Stamp <= Line'Last and then Line (Stamp) = Tab loop
+      while Stamp <= Line'Last and then Is_Blank (Line (Stamp)) loop
          pragma Loop_Invariant (Stamp in Last + 1 .. Line'Last);
          pragma Loop_Variant (Increases => Stamp);
          Stamp := Stamp + 1;
@@ -73,8 +86,8 @@ is
 
    function Read (Line : String) return Line_Found is
    begin
-      if Starts (Line, Mapped_Head) then
-         return (Kind => Mapped_Folder, others => <>);
+      if Starts (Line, Mapped_Head) or else Line = Quiet_Line then
+         return (Kind => Added_Switch, others => <>);
       elsif not Starts (Line, "D") then
          return (Kind => Other, others => <>);
       elsif Line'Last < Name_First or else Line (2) /= ' ' then

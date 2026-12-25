@@ -31,6 +31,7 @@ package body Adacache_Switches_Tests is
             "-gnatn",
             "-gnatwa",
             "-gnatw.X",
+            "-gnaty",
             "-gnaty3",
             "-gnaty-d",
             "-gnatyM99",

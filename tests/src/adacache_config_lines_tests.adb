@@ -55,14 +55,26 @@ package body Adacache_Config_Lines_Tests is
         (Line (Found.First .. Found.Last) = "Compiler'Driver (""Ada"")",
          "where");
       Assert (Read ("").Kind = Other, "an empty line");
-      Assert (Read ("package Linker is").Kind = Other, "any other line");
+      Assert (Read ("end Linker;").Kind = Other, "any other line");
    end Test_Borrowed;
+
+   --  The binder has a Driver ("Ada") too.
+   procedure Test_Packages (T : in out AUnit.Test_Cases.Test_Case'Class) is
+      pragma Unreferenced (T);
+   begin
+      Assert (Read ("   package Compiler is").Kind = Compiler_Package, "one");
+      Assert (Read ("package Compiler  is ").Kind = Compiler_Package, "blanks");
+      Assert (Read ("   package Binder is").Kind = Other_Package, "another");
+      Assert (Read ("package Compilers is").Kind = Other_Package, "like it");
+      Assert (Read ("end Compiler;").Kind = Other, "its end");
+   end Test_Packages;
 
    overriding
    procedure Register_Tests (T : in out Test) is
    begin
       Register_Routine (T, Test_Driver'Access, "the Ada compiler's line");
       Register_Routine (T, Test_Switches'Access, "its first switches");
+      Register_Routine (T, Test_Packages'Access, "whose lines they are");
       Register_Routine (T, Test_Borrowed'Access, "a tool that is the same");
    end Register_Tests;
 

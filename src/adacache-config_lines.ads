@@ -10,6 +10,9 @@ is
       Ada_Switches,     --  its first switches are on the next line
       Borrowed_Driver,  --  a tool said to be the Ada compiler, the words that
       --  say so at Line (First .. Last)
+      Compiler_Package,  --  what follows is how to compile
+      Other_Package,     --  what follows is something else, and may have
+      --  lines like the first two
       Other,
       Strange);         --  one of the first two, but not as it should be
 

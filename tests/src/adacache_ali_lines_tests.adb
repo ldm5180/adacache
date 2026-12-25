@@ -27,6 +27,11 @@ package body Adacache_Ali_Lines_Tests is
         ("D a-longer.adb" & Tab & Stamp & " cfe1a161 a.longer%b",
          "a-longer.adb");
       Expect ("D a.adb" & Tab & Stamp & " cfe1a161", "a.adb");
+      Expect
+        ("D a-name-of-23-and-more.ads  " & Stamp & " cfe1a161 a%s",
+         "a-name-of-23-and-more.ads");
+      Expect ("D /top/one.adc  " & Stamp & " 00000000", "/top/one.adc");
+      Expect ("D @/one.adc  " & Stamp & " 00000000", "@/one.adc");
    end Test_Dependency;
 
    procedure Test_Strange (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -49,6 +54,8 @@ package body Adacache_Ali_Lines_Tests is
       Refuse ("D a.ads" & Tab & "00000000000000 00000000 a%s");
       Refuse ("D ""a b.ads""" & Tab & Stamp & " cfe1a161");
       Refuse ("D dir/a.ads" & Tab & Stamp & " cfe1a161");
+      Refuse ("D @dir/a.ads" & Tab & Stamp & " cfe1a161");
+      Refuse ("D /a b.adc  " & Stamp & " cfe1a161");
    end Test_Strange;
 
    procedure Test_Others (T : in out AUnit.Test_Cases.Test_Case'Class) is
@@ -58,8 +65,11 @@ package body Adacache_Ali_Lines_Tests is
       Assert (Read ("V ""GNAT Lib v15""").Kind = Other, "the version");
       Assert (Read ("A -g").Kind = Other, "a switch");
       Assert
-        (Read ("A -ffile-prefix-map=/top=.").Kind = Mapped_Folder,
+        (Read ("A -ffile-prefix-map=/top=.").Kind = Added_Switch,
          "the switch that adacache adds");
+      Assert
+        (Read ("A -gno-record-gcc-switches").Kind = Added_Switch,
+         "and the other one");
    end Test_Others;
 
    overriding
