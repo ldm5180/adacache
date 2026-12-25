@@ -1,0 +1,255 @@
+# adacache: remember a test's pass, and only when it is safe to
+
+Status: a plan; nothing is built.  Written 2026-12-24.
+
+adacache runs a test command and remembers that it passed.  Asked to run it
+again with nothing changed, it replays the stored output and does not run it.
+It is for Ada first: AUnit suites and Gherkin feature runners, which are both
+one executable reading some files.  A compile cache for GNAT may follow
+(stage 6), if it earns its place.
+
+**The rule everything else serves: when in doubt, run.**  A needless run costs
+seconds.  A false pass hides a bug.  No feature or speed-up may trade the
+second for the first.
+
+## What was measured
+
+On the first adopter, a private tree of 27 Ada crates with 41 test runners,
+each runner was run in a `bwrap` sandbox with no network, a cleared
+environment, and only its fixtures, the toolchain, `/usr` and the time zone
+visible.
+
+| | release build | coverage build |
+|---|---|---|
+| passed in the sandbox | 38 of 41 | 38 of 41 |
+| run time, all runners added up | 134 s | 559 s |
+| wall time | 33 s, six at once | 121 s, seven at once |
+
+- Two of the three that failed use the network and stay uncached.  The third
+  asks for a file under `/sys`.
+- Those two take 89 s of the 693 s, so about 600 s is the most a perfect
+  cache could save on a full run.  The real saving will be less.
+- Reading and hashing about 0.5 GB of runners and fixtures took 0.3 s with the
+  files already in memory.
+- The coverage runs wrote 5,751 counter files, 41 MB.
+- **Not known:** how often a runner is asked for again unchanged.  Stage 3
+  measures it before anything is skipped.
+
+## The first users
+
+| project | what it is for |
+|---|---|
+| [sml-ada](https://github.com/ldm5180/sml-ada) (public, MIT) | The worked example.  One AUnit runner, `tests/bin/<mode>/test_runner`, built in debug and release: small enough to follow every step, and anyone can repeat it. |
+| the private tree measured above | The load.  41 runners, long suites, coverage builds: it decides whether the time saved is worth it. |
+
+Other public Ada projects are welcome as users once adacache is public.  Until
+then sml-ada uses it only on a developer's machine: its public CI could not
+fetch a private tool, and nothing in its repository should require one.
+
+## The safety rules
+
+1. **Only a pass is stored.**  Exit status 0, nothing else.  A failure always
+   runs again.
+2. **Everything visible is in the key, by content.**  Never a time stamp, never
+   a name alone.
+3. **What is not declared is not visible.**  The sandbox shows the command only
+   its declared inputs, so a forgotten input makes the test fail.  It cannot
+   make a stale pass.
+4. **No sandbox, no cache.**  Where `bwrap` is missing or refused, the command
+   runs as it would without adacache, and nothing is stored or served.
+5. **Every pass expires, by default at midnight.**  So each command really runs
+   at least once on any day it is asked for, and a lucky pass from a flaky test
+   cannot live long.  Age counts from the start of the real run, and a hit
+   never renews it.  Configurable: see "Settings".
+6. **Inputs are hashed before and after the run.**  If they differ, nothing is
+   stored.
+7. **A command opts in.**  Tests that use the network, or depend on the time of
+   day or on timing, stay out.
+8. **Any problem is a miss.**  A damaged entry, an unknown format, an unreadable
+   file, a full disk or a lost race means: run it.
+9. **A skipped test says so.**  The output starts with the time of the real run
+   and its key.  It never looks like a fresh run.
+10. **Some hits are run anyway, by default one in twenty.**  If a stored pass now
+    fails, adacache fails the command, deletes the entry and stops serving that
+    command until a person clears it.  The rate is configurable; what happens
+    on a failure is not.
+11. **One switch turns it off.**  `ADACACHE=off` runs everything.  A release gate
+    always uses it.
+
+## What goes in the key
+
+SHA-256 over a list of records, each with its kind and length written first, so
+that `"ab" "c"` and `"a" "bc"` can never give the same key:
+
+- adacache's own version, its executable's hash and the key format's number
+- the command's executable, arguments and working directory
+- every shared library it loads, by content
+- every declared file: path, content, mode, and a link's target
+- every declared directory: its full listing too, so an added file is a miss
+- the declared environment variables and their values; all others are removed
+- the time zone file
+- the kernel release, processor model and processor count
+- the sandbox program's hash and the options it is given
+
+The date and the settings are not in the key.  An entry records when its real
+run started, and its age is judged when it is looked up, so a stricter setting
+applies at once to passes already stored.
+
+The working directory being in the key means one worktree never uses another's
+result.  That is deliberate for now: GNAT's debug information names the
+directory too.  Mapping it out did give identical executables in a small trial,
+so sharing can be considered after stage 5.
+
+## The command
+
+    adacache run --name parser-tests \
+      --read tests/data/parser --write obj/scratch/parser \
+      -- bin/release/parser_tests
+
+| option | meaning |
+|---|---|
+| `--read PATH` | visible, read-only, in the key |
+| `--write DIR` | an empty directory the command may write in; discarded |
+| `--save DIR` | as `--write`, but stored with the pass and restored on a hit |
+| `--env NAME` | passed through, its value in the key |
+
+`ADACACHE` is `off`, `watch` or `on`:
+
+- `off`: run, store nothing.
+- `watch`: always run; store passes, and report what would have been skipped
+  and whether it still passed.  **This is the default.**
+- `on`: serve hits.
+
+Also `adacache stats`, `adacache clear` and `adacache why NAME`, which says which
+input made the last run a miss.
+
+### Settings
+
+| setting | option | variable | default | values |
+|---|---|---|---|---|
+| expiry | `--expire` | `ADACACHE_EXPIRE` | `midnight` | `midnight`, or an age such as `8h` or `7d` |
+| recheck | `--recheck` | `ADACACHE_RECHECK` | `20` | `N`: one hit in N is run anyway; `1` runs every hit |
+
+- `midnight` is the local or the UTC one, whichever comes first.
+- When the option and the variable are both set, the stricter holds: a pass must
+  satisfy both expiries, and the smaller N is used.  So a CI job can tighten
+  every command at once, and cannot loosen one by accident.
+- There is no value for "never expires" or "never recheck".
+- A value adacache cannot read is reported, and the command runs.
+- A hit prints the settings it was served under.
+- An expiry past midnight is only for a command that does not read the date.
+
+Standard output and error are replayed byte for byte, so a script that reads a
+runner's totals keeps working.  The order between the two streams is not kept.
+
+## How it is built
+
+- **Ada, with no crate dependencies.**  GNAT's own runtime has SHA-256 and
+  process spawning.  A tool that decides whether tests run should be small
+  enough to read in one sitting.
+- **The decision is a proved SPARK core.**  It does no input or output: the key's
+  encoding, the entry's parser, and one function that answers run or serve.
+  The contract to prove: *serve* implies that the mode is `on`, a sandbox is
+  available, the keys are equal, every stored hash matches, the pass has not
+  expired under any setting given, the command is not stopped by rule 10, and
+  this is not a recheck.
+- **A thin shell around it** does files, hashing, `bwrap` and the clock, each
+  behind an interface, so tests use a fake clock and a fake file system.
+- **The store** is `$XDG_CACHE_HOME/adacache`, readable by its owner only.  An
+  entry is written under a temporary name, then renamed, so a reader never sees
+  half of one.  Least recently used entries go when it passes a size limit.
+- **One user, one machine.**  A shared store needs an answer to "who may write a
+  pass I will trust?", and that is out of scope.
+
+## Stages
+
+Every stage is test first, and ends with its exit check met.
+
+| # | what | done when |
+|---|---|---|
+| 0 | Crate, CI, test and proof set-up | an empty suite and an empty proof pass in CI |
+| 1 | Key encoding, entry format, decision function | proved; every line of "Must miss" that concerns the key, expiry or settings has a test |
+| 2 | The sandbox runner, with `off` only | sml-ada's runner in both modes, and the private tree's 38, pass through it with **only** their libraries and declared paths visible, not all of `/usr` |
+| 3 | The store, and `watch` | 300 would-be hits over at least two weeks of normal work, with none that then failed |
+| 4 | `on`, for sml-ada and for release runs of the private tree's longest suites that qualify | two weeks with no failed recheck |
+| 5 | `--save`, for coverage counters | a restored coverage report equals a real one, for every crate |
+| 6 | Compile cache: decide | see below |
+| 7 | Go public, when the owner says so | the README's example is sml-ada, and works from a fresh clone; one project by someone else uses it; then an Alire release |
+
+**Stop rules.**
+
+- If stage 3 finds one false would-be hit, the cause is found and closed, and
+  the count of 300 starts again.
+- If stage 3 shows less than a quarter of suite run time would be saved, stop
+  there: the tool is not worth its risk.
+
+Why 300: with no failures in 300, the true failure rate is below 1% with 95%
+confidence, if the hits are independent.  They will not be entirely, which is
+why rule 10 stays on for good.
+
+## Must miss, or must not store
+
+Each is a test that has to fail first:
+
+- one byte changed in the executable, a library, or any declared file
+- a file added to, removed from or renamed in a declared directory
+- a mode bit or a link's target changed
+- an argument, its order or its boundaries changed
+- a declared variable changed, or set to empty instead of unset
+- the time zone, kernel or processor count changed
+- an input edited while the command runs
+- a pass past its expiry, by one second; one whose run began before midnight and
+  ended after it; one dated in the future, because the clock was set back
+- a stricter expiry or recheck given after the pass was stored
+- a setting that cannot be read
+- an entry cut short, altered, or written by another version
+- two runs storing the same key at once; adacache killed at any point in a store
+- a full disk; an unreadable input; a missing `bwrap`
+
+And in the sandbox, each of these must fail the command: reading an undeclared
+file, opening a connection, writing outside a `--write` directory.
+
+## Known limits
+
+- **The clock cannot be hidden.**  A test that passes in the morning and fails
+  in the afternoon can be served its morning pass that same day, or for longer
+  under a longer expiry.  Rules 5, 7 and 10 narrow this; they do not remove it.
+- **Races inside a test.**  Same answer: a lucky pass can live until it expires.
+- **Linux only.**  Elsewhere every command simply runs.
+- **Whole commands, not single tests.**  Any code change makes a new executable,
+  so remembering single tests inside it would save almost nothing.
+
+## Stage 6: the compile cache
+
+A trial wrapper of about 55 lines served 64 of 64 units to a copy of the sources
+in another directory, with identical objects.  It cut 4.1 s to 2.8 s on a busy
+machine, which proves it possible, not worthwhile.
+
+It is a separate decision because a wrong object is worse than a skipped test.
+Before any code: time the trial on a cold build of the whole first tree.  Go on
+only if it saves minutes.  If so, it must also:
+
+- key on the full content of every source the `.ali` file lists, since GNAT's
+  own checksums ignore comments and so miss moved line numbers
+- key on the listing of every source directory, so a new file that would be
+  picked first is a miss
+- replay warnings, and refuse any switch it does not know
+- recompile a sample of hits and compare the bytes
+- never be used for a product's release build
+
+## Not in the plan
+
+- **Proof results.**  `gnatprove --memcached-server` already caches them.  Three
+  improvements belong upstream: tool versions in its key, not keeping timeouts,
+  and removing old entries.
+- **Choosing which tests a change reaches.**  That is the build system's job.
+- **A shared or remote store.**
+
+## Decisions, settled 2026-12-24
+
+- **Name:** adacache.
+- **Licence:** MIT, the same as sml-ada (`LICENSE`).
+- **First users:** sml-ada, in public, beside the private tree.
+- **Visibility:** private for now.  Stage 7 waits for the owner to say otherwise.
+- **Expiry and recheck:** midnight and one in twenty by default, both
+  configurable.
