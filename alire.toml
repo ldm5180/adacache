@@ -1,5 +1,5 @@
 name = "adacache"
-description = "Remembers that a test passed, and replays it only when it is safe"
+description = "A cache of Ada compiles and passed tests, used only when it is safe"
 version = "0.1.0-dev"
 
 authors = ["Lenny Maiorani"]

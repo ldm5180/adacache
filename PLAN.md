@@ -1,14 +1,15 @@
 # adacache: remember a test's pass, and only when it is safe to
 
-Status, 2026-12-24: stages 0 to 2 are done.  Stage 3 is built and its watch has
-not begun: nothing is skipped yet.  The repository is public; the rest of stage 7
-is still to come.
+Status, 2026-12-25: stages 0 to 2 are done.  Stage 3 is built and its watch has
+begun: no test is skipped yet.  Stage 6, the compile cache, is built, has met its
+exit check, and serves.  The repository is public; the rest of stage 7 is still to
+come.
 
 adacache runs a test command and remembers that it passed.  Asked to run it
 again with nothing changed, it replays the stored output and does not run it.
 It is for Ada first: AUnit suites and Gherkin feature runners, which are both
-one executable reading some files.  A compile cache for GNAT, as ccache is for C,
-is to follow (stage 6).
+one executable reading some files.  It also caches GNAT's compiles, as ccache does
+C's (stage 6).
 
 **The rule everything else serves: when in doubt, run.**  A needless run costs
 seconds.  A false pass hides a bug.  No feature or speed-up may trade the
@@ -266,7 +267,10 @@ and linking and other languages are left alone.
 
 `--root` is what makes one checkout's objects another's: the compiler is told to
 write that folder as `.` in what it makes (`-ffile-prefix-map`), so gdb has to be
-started there or told where it is.  Without it nothing is mapped, and an object is
+started there or told where it is.  The compiler is also told to leave its own
+command line out of the debug information (`-gno-record-gcc-switches`): it names
+gprbuild's temporary files, which are others in each build.  The `.ali` has the
+switches.  Without `--root` nothing is mapped, and an object is
 only found again at the same path.
 
 **What a compile must be to be stored.**  Anything else is compiled as if
@@ -276,8 +280,10 @@ adacache were not there:
 - silent, so there is never a warning to lose
 - every file its `.ali` names is found where the compiler found it, which the
   time in the `.ali` confirms, and none was changed since it began
-- it does not use `GNAT.Source_Info`, which puts the date and the time in the
-  object
+- no source it reads has the name of one of the three functions that put the
+  date or the time in the object.  GNAT knows them by name, whoever declares them
+- neither its object nor its `.ali` names the root, beyond the pragma files the
+  `.ali` lists, which are put right when it is served
 - its object is 16 MiB or less
 
 **What is in the key**, always by content:
@@ -308,6 +314,24 @@ came out the same is far surer than a test that passed.  A difference stops all 
 **Exit:** under `watch`, the first tree built at each of at least 20 commits in a
 row of its history gives 5,000 hits or more and not one that differs.  Then `on`
 is opened for compiles, and the cold build is timed again.
+
+**Met.**  Two checkouts went through the last 20 commits, then one was built whole
+again: 7,788 hits, each compiled and compared, none that differed.  A cold debug
+build of the 3,546 units, eight at once, the two timed one after the other:
+
+| compiling | plain | served |
+|---|---|---|
+| wall time | 201 s | 25 s |
+| processor time | 1,377 s | 103 s |
+
+A lookup takes 1 to 15 ms.  The 1 in 100 that is compiled anyway is part of the 25 s,
+and one large unit among them can be 30 s of processor time.  All 3,546 units take
+under 1 GB with the variants of 20 commits.
+
+**What it still misses.**  In the last whole build 863 units were compiled that need
+not have been: a commit had added a source to a folder they look in.  Only the names
+the compiler could have looked for matter, and a narrower rule would have to be shown
+to be as safe.
 
 ## Not in the plan
 

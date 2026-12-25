@@ -1,16 +1,20 @@
 # adacache
 
-Remembers that a test command passed and, asked to run it again with nothing
-changed, replays its output instead of running it.  For Ada first: AUnit suites
-and Gherkin feature runners.
+A cache for building and testing Ada, in two parts:
 
-**When in doubt, it runs.**  A needless run costs seconds; a false pass hides a
-bug.
+- **Compiles**, as ccache does for C: a unit that was compiled before, from the
+  same sources with the same compiler, is not compiled again, in any checkout.
+- **Tests**: a test command that passed, asked for again with nothing changed,
+  need not run.  For AUnit suites and Gherkin feature runners first.
 
-**It does not skip anything yet.**  Today it only watches: every command really
-runs, and adacache reports which runs it would have skipped, and whether that
-would have been right.  See [PLAN.md](PLAN.md) for the safety rules and the
+**When in doubt, it runs.**  A needless run costs seconds; a wrong object or a
+false pass hides a bug.  See [PLAN.md](PLAN.md) for the safety rules and the
 stages.
+
+`ADACACHE` says what it does: `off`, `watch` (the default) or `on`.  Under `watch`
+everything really runs, and adacache reports what it would have skipped and
+whether that would have been right.  `on` serves compiles.  **Tests are not
+skipped yet**, whatever it says.
 
 ## Install
 
@@ -38,7 +42,41 @@ alr exec -- gprbuild -p -P adacache.gpr    # builds it, once
 alr exec -- adacache version
 ```
 
-## Use
+## Compiles
+
+Once in each checkout, have adacache write a configuration for gprbuild, and
+build with it.  The project files do not change:
+
+```sh
+adacache config --root . --output obj/adacache.cgpr
+ADACACHE=on gprbuild --config=obj/adacache.cgpr -P my_project.gpr
+```
+
+- `--root` is the folder that differs between checkouts.  Objects are then shared
+  between them, and their debug information names sources from `.`: start gdb in
+  that folder.  Leave it out to share nothing and change nothing.
+- A project with C sources too needs `-- --config=c` at the end of `adacache
+  config`.
+- Under Alire, put `alr exec --` before both, so that both find its compiler.
+
+A unit is compiled as usual, and not stored, when the compiler has anything to
+say about it, when a switch is one adacache does not know, or when a source it
+reads can put the date or the time in the object.  Linking, binding and other
+languages are left alone, and so is the main program the binder writes.
+
+One hit in a hundred is compiled anyway and compared to the byte.  A difference
+stops all serving until `adacache clear compiles`.
+
+```sh
+adacache stats               # hits, false hits, and the time each part took
+adacache why parser.adb      # why a unit's last compile was not stored
+```
+
+**Do not build what you ship from it.**  A release is compiled by the compiler.
+Sources should be on a local disk: a change made during a compile is noticed by
+the clock that stamps files.
+
+## Tests
 
 Put `adacache run`, a name and what the command reads before a test command:
 
@@ -75,8 +113,11 @@ A pass expires at midnight, and one hit in twenty is run anyway.  `--expire`
 and `--recheck`, or `ADACACHE_EXPIRE` and `ADACACHE_RECHECK`, change that; when
 both are given the stricter holds.  Neither matters until hits are served.
 
-Passes are kept in `$XDG_CACHE_HOME/adacache` (`~/.cache/adacache`).  Linux
-only.
+## The store
+
+Everything is kept in `$XDG_CACHE_HOME/adacache` (`~/.cache/adacache`), closed to
+other users: up to 1 GiB of passes and about 5 GiB of compiles, those longest
+unused going first.  `adacache clear` empties it.  Linux only.
 
 ## Develop
 

@@ -1,11 +1,11 @@
 # adacache
 
-Remembers that a test command passed and, asked to run it again with nothing
-changed, replays its output.  `PLAN.md` holds the safety rules, the stages and
+A cache for building and testing Ada: compiles, as ccache's, and test commands
+that passed.  `PLAN.md` holds the safety rules, the stages and
 their exit checks; read it before changing what is stored or served.
 
-**When in doubt, run.**  A needless run costs seconds; a false pass hides a
-bug.  Every new branch, failure path and default falls on the side of running.
+**When in doubt, run.**  A needless run costs seconds; a wrong object or a
+false pass hides a bug.  Every new branch, failure path and default falls on the side of running.
 
 ## Commands
 
