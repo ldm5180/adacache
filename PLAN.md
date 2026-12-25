@@ -7,8 +7,8 @@ is still to come.
 adacache runs a test command and remembers that it passed.  Asked to run it
 again with nothing changed, it replays the stored output and does not run it.
 It is for Ada first: AUnit suites and Gherkin feature runners, which are both
-one executable reading some files.  A compile cache for GNAT may follow
-(stage 6), if it earns its place.
+one executable reading some files.  A compile cache for GNAT, as ccache is for C,
+is to follow (stage 6).
 
 **The rule everything else serves: when in doubt, run.**  A needless run costs
 seconds.  A false pass hides a bug.  No feature or speed-up may trade the
@@ -177,7 +177,7 @@ Every stage is test first, and ends with its exit check met.
 | 3 | The store, and `watch` | 300 would-be hits over at least two weeks of normal work, with none that then failed |
 | 4 | `on`, for sml-ada and for release runs of the private tree's longest suites that qualify | two weeks with no failed recheck |
 | 5 | `--save`, for coverage counters | a restored coverage report equals a real one, for every crate |
-| 6 | Compile cache: decide | see below |
+| 6 | The compile cache; it waits for no other stage | see below |
 | 7 | A release: the repository is public already | the README's example is sml-ada, and works from a fresh clone; one project by someone else uses it; then an Alire release |
 
 **What stage 2 found.**  sml-ada's runner passes in both modes with nothing
@@ -242,9 +242,10 @@ A trial wrapper of about 55 lines served 64 of 64 units to a copy of the sources
 in another directory, with identical objects.  It cut 4.1 s to 2.8 s on a busy
 machine, which proves it possible, not worthwhile.
 
-It is a separate decision because a wrong object is worse than a skipped test.
-Before any code: time the trial on a cold build of the whole first tree.  Go on
-only if it saves minutes.  If so, it must also:
+It stands in for the compiler, as ccache does, so gprbuild needs no change.  A
+wrong object is worse than a skipped test, so it is off unless asked for, and
+the first step is to time the trial on a cold build of the whole first tree: that
+says what to make fast.  It must also:
 
 - key on the full content of every source the `.ali` file lists, since GNAT's
   own checksums ignore comments and so miss moved line numbers
@@ -268,5 +269,6 @@ only if it saves minutes.  If so, it must also:
 - **Licence:** MIT, the same as sml-ada (`LICENSE`).
 - **First users:** sml-ada, in public, beside the private tree.
 - **Visibility:** public, from the first push.
+- **Compiling:** wanted too, as ccache does it, and not left to a later decision.
 - **Expiry and recheck:** midnight and one in twenty by default, both
   configurable.
