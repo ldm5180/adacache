@@ -307,7 +307,8 @@ is cached.
 **The modes** are those of the tests.  `watch` compiles every unit and compares
 the object and the `.ali` with what is stored; `on` serves, and compiles one hit
 in N anyway to compare: 100 unless `ADACACHE_RECHECK` says, since a compile that
-came out the same is far surer than a test that passed.  A difference stops all serving until a person clears it.
+came out the same is far surer than a test that passed.  A difference stops all
+serving until a person clears it.
 
 **Never for a product.**  An object that ships is compiled by the compiler.
 
@@ -329,7 +330,8 @@ and one large unit among them can be 30 s of processor time.  All 3,546 units ta
 under 1 GB with the variants of 20 commits.
 
 **What it still misses.**  In the last whole build 863 units were compiled that need
-not have been: a commit had added a source to a folder they look in.  Only the names
+not have been: a commit had added sources to a folder they look in.  Tried again with
+one empty package added there, 1,604 of the 3,546 units were compiled.  Only the names
 the compiler could have looked for matter, and a narrower rule would have to be shown
 to be as safe.
 
