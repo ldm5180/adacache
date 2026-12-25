@@ -7,6 +7,9 @@ is
    Address : constant String := " (0x";
    Vdso    : constant String := Tab & "linux-";
 
+   --  Some kernels give theirs no name.  A file always has one.
+   Unnamed : constant String := Tab & Address;
+
    function Starts (Line, Start : String) return Boolean
    is (Line'Length >= Start'Length
        and then Line (Line'First .. Line'First + (Start'Length - 1)) = Start)
@@ -68,7 +71,10 @@ is
    begin
       if not Starts (Line, [1 => Tab]) then
          return (others => <>);
-      elsif Starts (Line, Vdso) or else Line = Tab & "statically linked" then
+      elsif Starts (Line, Vdso)
+        or else Starts (Line, Unnamed)
+        or else Line = Tab & "statically linked"
+      then
          return (Kind => Kernel_Own, others => <>);
       end if;
       First := After (Line, Arrow);

@@ -34,6 +34,12 @@ package body Adacache_Loader_Lines_Tests is
    begin
       Assert
         (Read (Tab & "linux-vdso.so.1 (0x00007f)").Kind = Kernel_Own, "vdso");
+      Assert
+        (Read (Tab & " (0x00007fe3634b4000)").Kind = Kernel_Own,
+         "the vdso of a kernel that gives it no name");
+      Assert
+        (Read (Tab & "  (0x00007fe3634b4000)").Kind = Strange,
+         "a name that is a blank is not none");
       Assert (Read (Tab & "liba.so => not found").Kind = Missing, "missing");
       Assert
         (Read (Tab & "statically linked").Kind = Kernel_Own,
