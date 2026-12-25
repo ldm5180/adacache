@@ -9,10 +9,12 @@ with Adacache.Journal;
 with Adacache.Numbers;
 with Adacache.Shell.Files;
 with Adacache.Shell.Inputs;
+with Adacache.Verdicts;
 
 package body Adacache.Shell.Reports is
 
    use type Files.File_Kind;
+   use type Verdicts.Verdict;
 
    New_Line : constant Character := ASCII.LF;
 
@@ -27,6 +29,8 @@ package body Adacache.Shell.Reports is
    type Tally is record
       Sum     : Journal.Totals;
       Strange : Numbers.Count := 0;  --  lines that do not read
+      Alone   : Numbers.Count := 0;  --  runs it left alone
+      Served  : Numbers.Count := 0;
    end record;
 
    procedure Take_Line (T : in out Tally; Line, Name : String) is
@@ -39,9 +43,15 @@ package body Adacache.Shell.Reports is
          T.Strange := T.Strange + 1;
       elsif Name = "" or else Line (P.First .. P.Last) = Name then
          Journal.Add (T.Sum, P.What);
+         if P.What.Judged in Verdicts.Run_Off .. Verdicts.Run_Stopped then
+            T.Alone := T.Alone + 1;
+         elsif P.What.Judged = Verdicts.Serve then
+            T.Served := T.Served + 1;
+         end if;
       end if;
    end Take_Line;
 
+   --  The journal at Path, all of it or the lines of that name.
    function Tallied (Path, Name : String) return Tally is
       File : Ada.Text_IO.File_Type;
       T    : Tally;
@@ -73,6 +83,27 @@ package body Adacache.Shell.Reports is
 
    function Percent (Part, Whole : Numbers.Count) return String
    is (if Whole = 0 then "" else ", " & Number (Part * 100 / Whole) & "%");
+
+   ----------------
+   -- Of_Compiles --
+   ----------------
+
+   function Of_Compiles (S : Stores.Store; Name : String) return String is
+      T : constant Tally :=
+        Tallied (Stores.Journal_Path (S, Compiled => True), Name);
+   begin
+      return
+        (if T.Sum.Runs = 0
+         then ""
+         else
+           Line ("compiles", Number (T.Sum.Runs))
+           & Line ("compiles that were hits", Number (T.Sum.Hits))
+           & Line ("compiles served", Number (T.Served))
+           & Line ("compiles left alone", Number (T.Alone))
+           & Line ("false hits of compiles", Number (T.Sum.False_Hits))
+           & Line ("the compiler took", Seconds (T.Sum.Took))
+           & Line ("looking compiles up took", Seconds (T.Sum.Looked)));
+   end Of_Compiles;
 
    -----------
    -- Stats --
@@ -107,7 +138,7 @@ package body Adacache.Shell.Reports is
       for Stopped of Stores.Stopped_Names (S) loop
          Append (Result, Line ("stopped", Stopped));
       end loop;
-      return To_String (Result);
+      return To_String (Result) & Of_Compiles (S, Name);
    end Stats;
 
    package Value_Maps is new
@@ -142,7 +173,15 @@ package body Adacache.Shell.Reports is
       Last, Previous : Inputs.Item_Lists.Vector;
       Ok             : Boolean;
       Result         : Text;
+      Reason         : constant String := Stores.Place (S, "reasons", Name);
+      Whole          : Files.Text_Access;
    begin
+      Files.Read_Whole (Reason, 2**16, Whole, Ok);
+      if Ok then
+         Result := +(Name & ": " & Whole.all & New_Line);
+         Files.Free (Whole);
+         return To_String (Result);
+      end if;
       Stores.Last_Inputs (S, Name, Last, Previous, Ok);
       if not Ok then
          return Name & " has not run twice" & New_Line;

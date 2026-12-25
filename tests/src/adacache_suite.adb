@@ -2,6 +2,7 @@ with AUnit.Test_Cases;
 
 with Adacache_Ages_Tests;
 with Adacache_Ali_Lines_Tests;
+with Adacache_Builds_Tests;
 with Adacache_Compile_Entries_Tests;
 with Adacache_Config_Lines_Tests;
 with Adacache_Elf_Tests;
@@ -13,6 +14,7 @@ with Adacache_Numbers_Tests;
 with Adacache_Records_Tests;
 with Adacache_Settings_Tests;
 with Adacache_Shell_Boxes_Tests;
+with Adacache_Shell_Compiles_Tests;
 with Adacache_Shell_Files_Tests;
 with Adacache_Shell_Inputs_Tests;
 with Adacache_Shell_Options_Tests;
@@ -55,7 +57,9 @@ package body Adacache_Suite is
       Add (new Adacache_Shell_Options_Tests.Test);
       Add (new Adacache_Shell_Stores_Tests.Test);
       Add (new Adacache_Shell_Runs_Tests.Test);
+      Add (new Adacache_Shell_Compiles_Tests.Test);
       Add (new Adacache_Tool_Tests.Test);
+      Add (new Adacache_Builds_Tests.Test);
       return Result;
    end Suite;
 

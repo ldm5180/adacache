@@ -28,14 +28,15 @@ package body Tool_Runs is
    end New_Bench;
 
    function Store (B : Bench) return String
-   is (Top_Dir (B) & "/cache/adacache");
+   is (To_String (Cache_Of (B)) & "/adacache");
 
    function Environment (B : Bench) return Word_List is
       Words : Word_List :=
         ["PATH=" & To_String (B.Path),
          "HOME=/none",
-         "XDG_CACHE_HOME=" & Top_Dir (B) & "/cache",
-         "ADACACHE=" & To_String (B.Mode)];
+         "XDG_CACHE_HOME=" & To_String (Cache_Of (B)),
+         "ADACACHE=" & To_String (B.Mode),
+         "ADACACHE_RECHECK=" & To_String (B.Recheck)];
    begin
       for Name of Word_List'["PROBE_DECLARED", "PROBE_OTHER"] loop
          if Ada.Environment_Variables.Exists (Name) then
@@ -157,7 +158,9 @@ package body Tool_Runs is
          Assert
            (Got = Code,
             Scratch.Joined (Words) & "exits" & Got'Image & All_Said);
-         Assert (Scratch.Has (All_Said, Says), All_Said & " says " & Says);
+         Assert
+           (Says = "" or else Scratch.Has (All_Said, Says),
+            All_Said & " says " & Says);
       end;
    end Expect_Tool;
 
@@ -168,6 +171,20 @@ package body Tool_Runs is
       Files.Names_In (Store (B) & "/" & Folder, Names, Ok);
       return Names;
    end Names_Under;
+
+   procedure Expect_Program
+     (B : Bench; Program : String; Words : Word_List; Code : Integer)
+   is
+      Found : constant Integer := Run_There (B, Program, Words);
+   begin
+      Assert
+        (Found = Code,
+         Program
+         & Found'Image
+         & ": "
+         & Scratch.Text_Of (Top_Dir (B) & "/stdout")
+         & Scratch.Text_Of (Top_Dir (B) & "/stderr"));
+   end Expect_Program;
 
    function Has_Entries (B : Bench) return Boolean
    is (not Names_Under (B, "entries").Is_Empty);

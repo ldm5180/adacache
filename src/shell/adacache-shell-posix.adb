@@ -170,7 +170,8 @@ package body Adacache.Shell.Posix is
      (Program                  : String;
       Arguments, Environment   : Word_List;
       Output_Path, Errors_Path : String;
-      Output_Pipe              : Integer := -1) return Integer
+      Output_Pipe              : Integer := -1;
+      Own_Mask                 : Boolean := False) return Integer
    is
       Room     : aliased Actions_Room := [others => 0];
       Process  : aliased int := 0;
@@ -198,6 +199,9 @@ package body Adacache.Shell.Posix is
       end if;
       if Failed = 0 then
          Mask := C_Umask (Child_Mask);
+         if Own_Mask then
+            Unused := int (C_Umask (Mask));
+         end if;
          Failed :=
            C_Spawn
              (Process'Access,
@@ -248,6 +252,14 @@ package body Adacache.Shell.Posix is
    ------------
    -- Become --
    ------------
+
+   procedure Touch (Path : String) is
+      At_Current_Folder : constant int := -100;
+      Unused            : int;
+   begin
+      Unused :=
+        C_Utimensat (At_Current_Folder, To_C (Path), System.Null_Address, 0);
+   end Touch;
 
    procedure Become (Arguments : Word_List) is
       Argument : Pointers := To_Pointers (Arguments);

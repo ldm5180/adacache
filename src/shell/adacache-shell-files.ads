@@ -8,12 +8,14 @@ package Adacache.Shell.Files is
    type File_Kind is (Missing, Ordinary, Folder, Link, Other);
 
    type Status is record
-      Kind         : File_Kind := Missing;
-      Mode         : Natural := 0;  --  the permissions
-      Owner, Group : Long_Long_Integer := 0;
-      Size         : Long_Long_Integer := 0;
-      Modified     : Long_Long_Integer := 0;  --  seconds
-      Trace        : Text;
+      Kind          : File_Kind := Missing;
+      Mode          : Natural := 0;  --  the permissions
+      Owner, Group  : Long_Long_Integer := 0;
+      Size          : Long_Long_Integer := 0;
+      Modified      : Long_Long_Integer := 0;  --  seconds
+      Changed       : Long_Long_Integer := 0;  --  its inode, seconds
+      Changed_Nanos : Natural := 0;
+      Trace         : Text;
    end record;
 
    function Look (Path : String) return Status;
@@ -22,6 +24,12 @@ package Adacache.Shell.Files is
    --  its bytes and its time: it holds the time its inode last changed.
    function Stamp (S : Status) return String
    is (To_String (S.Trace));
+
+   --  A was last changed before B was, by the time that cannot be set.
+   function Is_Older (A, B : Status) return Boolean
+   is (A.Changed < B.Changed
+       or else (A.Changed = B.Changed
+                and then A.Changed_Nanos < B.Changed_Nanos));
 
    --  Where the link at Path leads.
    function Target (Path : String) return String;
@@ -48,9 +56,13 @@ package Adacache.Shell.Files is
      (Path : String; Offset : Long_Long_Integer; Length : Natural)
       return String;
 
-   --  Text becomes the file at Path, its owner's alone, whole or not at all:
-   --  it is written beside it, then renamed.
-   procedure Replace (Path, Text : String; Ok : out Boolean);
+   Private_File : constant := 8#600#;
+   Shared_File  : constant := 8#666#;  --  less what the user's mask takes
+
+   --  Text becomes the file at Path, whole or not at all: it is written
+   --  beside it, then renamed.
+   procedure Replace
+     (Path, Text : String; Ok : out Boolean; Mode : Natural := Private_File);
 
    --  Text at the end of the file, in one write.
    procedure Append (Path, Text : String; Ok : out Boolean);

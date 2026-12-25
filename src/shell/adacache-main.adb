@@ -4,7 +4,11 @@ with Ada.Environment_Variables;
 with Ada.Text_IO;
 with GNAT.OS_Lib;
 
+with Adacache.Settings;
+with Adacache.Shell.Compiles;
+with Adacache.Shell.Configs;
 with Adacache.Shell.Options;
+with Adacache.Shell.Posix;
 with Adacache.Shell.Reports;
 with Adacache.Shell.Runs;
 with Adacache.Shell.Stores;
@@ -15,9 +19,13 @@ with Adacache_Config;
 procedure Adacache.Main is
 
    use Adacache.Shell;
+   use type Settings.Run_Mode;
 
    --  A command line that is wrong, as other tools have it.
    Usage : constant := 2;
+
+   --  What a shell exits with when a command cannot be started.
+   Cannot_Start : constant := 127;
 
    function Words return Word_List is
    begin
@@ -44,6 +52,72 @@ procedure Adacache.Main is
             Recheck_Option   => P.Recheck,
             Recheck_Variable => Variable ("ADACACHE_RECHECK")));
    end Run_It;
+
+   --  This process becomes the compiler, its environment and streams as they
+   --  are.
+   function Compile_Plainly (P : Options.Parsed) return Integer is
+   begin
+      Posix.Become (P.Request.Command);
+      Ada.Text_IO.Put_Line
+        (Ada.Text_IO.Standard_Error,
+         "adacache: " & P.Request.Command.First_Element & " cannot be run");
+      return Cannot_Start;
+   end Compile_Plainly;
+
+   function Compile_It (P : Options.Parsed) return Integer is
+      Asked_Rate : constant String := To_String (Variable ("ADACACHE_RECHECK"));
+      Mode       : Settings.Run_Mode;
+      Rate       : Settings.Recheck_Rate := Settings.Compile_Recheck;
+      Unused     : Boolean;
+      Result     : Compiles.Ended;
+   begin
+      Settings.Read_Mode (To_String (Variable ("ADACACHE")), Mode, Unused);
+      if Mode = Settings.Off then
+         return Compile_Plainly (P);
+      elsif Asked_Rate /= "" then
+         Settings.Read_Recheck (Asked_Rate, Rate, Unused);
+      end if;
+      declare
+         World : Worlds.Real := Worlds.Here;
+         Store : constant Stores.Store := Worlds.Store_Of (World);
+      begin
+         Compiles.Run
+           (Store,
+            Mode,
+            World.Is_Drawn (Rate),
+            (P.Root, P.Request.Working_Dir, P.Request.Command),
+            Result);
+         if Result.False_Hit then
+            World.Say
+              (P.Request.Command.Last_Element
+               & " did not come out as it was stored; no compile is served"
+               & " until adacache clear compiles");
+         end if;
+         if Result.Stored and then World.Is_Drawn (Compiles.Trim_Rate) then
+            Compiles.Trim (Store);
+         end if;
+      end;
+      return
+        (if Compiles.Is_Plain (Result)
+         then Compile_Plainly (P)
+         else Result.Code);
+   end Compile_It;
+
+   function Configure (P : Options.Parsed) return Integer is
+      Problem : Text;
+   begin
+      Configs.Write
+        (To_String (P.Root),
+         To_String (P.Output),
+         P.Request.Command,
+         Problem);
+      if Problem = "" then
+         return 0;
+      end if;
+      Ada.Text_IO.Put_Line
+        (Ada.Text_IO.Standard_Error, "adacache: " & To_String (Problem));
+      return 1;
+   end Configure;
 
    --  Stats, why and clear, which need the store.
    function Tend (P : Options.Parsed) return Integer is
@@ -84,6 +158,12 @@ begin
    case P.Action is
       when Options.Run                                 =>
          Code := Run_It (P);
+
+      when Options.Compile                             =>
+         Code := Compile_It (P);
+
+      when Options.Config                              =>
+         Code := Configure (P);
 
       when Options.Stats | Options.Why | Options.Clear =>
          Code := Tend (P);

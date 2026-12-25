@@ -81,6 +81,27 @@ package body Adacache_Shell_Options_Tests is
       pragma Unreferenced (T);
    begin
       Assert (Parse (["stats"], "/").Action = Stats, "stats");
+      Refuse (["compile"], "--");
+      Refuse (["compile", "--"], "--");
+      Refuse (["compile", "--root"], "--root");
+      Refuse (["compile", "gcc"], "gcc");
+      Refuse (["config"], "--output");
+      Refuse (["config", "--output", "x", "y"], "y");
+      declare
+         P : constant Parsed :=
+           Parse (["compile", "--root", "/r", "--", "/gcc", "-c"], "/r/obj");
+      begin
+         Assert (P.Action = Compile and then P.Root = "/r", "a compile");
+         Assert (P.Request.Working_Dir = "/r/obj", "where");
+         Assert (P.Request.Command = Word_List'(["/gcc", "-c"]), "of what");
+      end;
+      declare
+         P : constant Parsed :=
+           Parse (["config", "--root", "r", "--output", "o"], "/top");
+      begin
+         Assert (P.Action = Config and then P.Root = "/top/r", "its root");
+         Assert (P.Output = "/top/o", "and its place, both whole");
+      end;
       Assert (Parse (["stats", "t"], "/").Request.Name = "t", "of one");
       Assert (Parse (["why", "t"], "/").Action = Why, "why");
       Assert (Parse (["clear"], "/").Action = Clear, "clear");

@@ -27,6 +27,9 @@ is
 
    Default_Recheck : constant Recheck_Rate := 20;
 
+   --  For a compile, whose result is compared to the byte.
+   Compile_Recheck : constant Recheck_Rate := 100;
+
    procedure Read_Recheck
      (Text : String; Value : out Recheck_Rate; Ok : out Boolean)
    with Post => (if not Ok then Value = 1);

@@ -31,6 +31,9 @@ package Adacache.Shell.Posix is
    function Unlink (Path : String) return Boolean;
    function Rename (From, To : String) return Boolean;
 
+   --  The file's last-modified time is now.
+   procedure Touch (Path : String);
+
    --  A file that must not exist yet, opened to write; -1 when it cannot be.
    function Create_New (Path : String; Mode : Natural) return Integer;
 
@@ -39,12 +42,14 @@ package Adacache.Shell.Posix is
 
    --  Starts Program.  Its input is empty, its output goes to the paths, or
    --  to Output_Pipe when that is not -1 and nowhere else.  Its creation mask
-   --  is 022 whatever this process's is.  Zero when it cannot start.
+   --  is 022 whatever this process's is, unless it has Own_Mask.  Zero when it
+   --  cannot start.
    function Start
      (Program                  : String;
       Arguments, Environment   : Word_List;
       Output_Path, Errors_Path : String;
-      Output_Pipe              : Integer := -1) return Integer;
+      Output_Pipe              : Integer := -1;
+      Own_Mask                 : Boolean := False) return Integer;
 
    --  Whether the process has ended, and with what: its exit code, or 128
    --  and the signal's number.
@@ -93,6 +98,11 @@ private
 
    function C_Rename (From, To : char_array) return int
    with Import, Convention => C, External_Name => "rename";
+
+   function C_Utimensat
+     (Folder : int; Path : char_array; Times : System.Address; Flags : int)
+      return int
+   with Import, Convention => C, External_Name => "utimensat";
 
    function C_Open (Path : char_array; Flags : int; Mode : unsigned) return int
    with Import, Convention => C_Variadic_2, External_Name => "open";

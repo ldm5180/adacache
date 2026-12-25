@@ -20,7 +20,6 @@ package body Adacache.Shell.Files is
    Folder_Bits   : constant := 8#4#;
    Link_Bits     : constant := 8#12#;
 
-   Private_File   : constant := 8#600#;
    Private_Folder : constant := 8#700#;
 
    ----------
@@ -34,18 +33,20 @@ package body Adacache.Shell.Files is
          return (others => <>);
       end if;
       return
-        (Kind     =>
+        (Kind          =>
            (case F.Mode / Kind_Unit is
               when Ordinary_Bits => Ordinary,
               when Folder_Bits   => Folder,
               when Link_Bits     => Link,
               when others        => Other),
-         Mode     => F.Mode mod Kind_Unit,
-         Owner    => F.Owner,
-         Group    => F.Group,
-         Size     => F.Size,
-         Modified => F.Modified,
-         Trace    =>
+         Mode          => F.Mode mod Kind_Unit,
+         Owner         => F.Owner,
+         Group         => F.Group,
+         Size          => F.Size,
+         Modified      => F.Modified,
+         Changed       => F.Changed,
+         Changed_Nanos => F.Changed_Nanos,
+         Trace         =>
            +(F.Mode'Image
              & F.Inode'Image
              & F.Size'Image
@@ -206,7 +207,9 @@ package body Adacache.Shell.Files is
    -- Replace --
    -------------
 
-   procedure Replace (Path, Text : String; Ok : out Boolean) is
+   procedure Replace
+     (Path, Text : String; Ok : out Boolean; Mode : Natural := Private_File)
+   is
       Process : constant String :=
         Integer'Image (-OS.Pid_To_Integer (OS.Current_Process_Id));
       Beside  : constant String := Path & Process;
@@ -215,7 +218,7 @@ package body Adacache.Shell.Files is
    begin
       --  One left by a dead process of the same number goes first.
       Unused := Posix.Unlink (Beside);
-      File := Posix.Create_New (Beside, Private_File);
+      File := Posix.Create_New (Beside, Mode);
       Ok := File >= 0;
       if Ok then
          Write_Close (OS.File_Descriptor (File), Text, Ok);

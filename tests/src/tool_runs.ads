@@ -11,10 +11,15 @@ package Tool_Runs is
       Mode : Text := +"";      --  ADACACHE
 
       Own_Proc : Boolean := False;
+      Cache    : Text := +"";  --  XDG_CACHE_HOME, Top/cache unless given
+      Recheck  : Text := +"";  --  ADACACHE_RECHECK
    end record;
 
    function Top_Dir (B : Bench) return String
    is (To_String (B.Top));
+
+   function Cache_Of (B : Bench) return Text
+   is (if B.Cache = "" then +(Top_Dir (B) & "/cache") else B.Cache);
 
    function New_Bench return Bench;
 
@@ -35,6 +40,10 @@ package Tool_Runs is
    --  The tool's other actions.
    procedure Expect_Tool
      (B : Bench; Words : Word_List; Code : Integer; Says : String);
+
+   --  Another program there, whose environment is the tool's too.
+   procedure Expect_Program
+     (B : Bench; Program : String; Words : Word_List; Code : Integer);
 
    function Has_Entries (B : Bench) return Boolean;
    function Work_Is_Empty (B : Bench) return Boolean;

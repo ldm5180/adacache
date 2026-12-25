@@ -56,6 +56,27 @@ package body Adacache.Shell.Processes is
       OS.Close (Errors);
    end Follow;
 
+   ----------
+   -- Show --
+   ----------
+
+   procedure Show (Output_Path, Errors_Path : String) is
+
+      procedure Show_One (Path : String; Onto : OS.File_Descriptor) is
+         use type OS.File_Descriptor;
+         File : constant OS.File_Descriptor := OS.Open_Read (Path, OS.Binary);
+      begin
+         if File /= OS.Invalid_FD then
+            Copy (File, Onto);
+            OS.Close (File);
+         end if;
+      end Show_One;
+
+   begin
+      Show_One (Output_Path, OS.Standout);
+      Show_One (Errors_Path, OS.Standerr);
+   end Show;
+
    ---------
    -- Run --
    ---------
@@ -64,11 +85,17 @@ package body Adacache.Shell.Processes is
      (Program                  : String;
       Arguments, Environment   : Word_List;
       Output_Path, Errors_Path : String;
-      Echo                     : Boolean) return Integer
+      Echo                     : Boolean;
+      Own_Mask                 : Boolean := False) return Integer
    is
       Process : constant Integer :=
         Posix.Start
-          (Program, Arguments, Environment, Output_Path, Errors_Path);
+          (Program,
+           Arguments,
+           Environment,
+           Output_Path,
+           Errors_Path,
+           Own_Mask => Own_Mask);
       Code    : Integer;
       Ended   : Boolean;
    begin

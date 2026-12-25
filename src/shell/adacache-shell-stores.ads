@@ -6,6 +6,11 @@
 --                    of the one before
 --    work/PROCESS    what a run in progress writes
 --    journal         a line for every run
+--    compiles/KEY    a compile, as Adacache.Compile_Entries has it
+--    lists/ASKED     the sources such a compile read, by name
+--    compilers/...   a compiler's digest, and the files it was made of
+--    reasons/UNIT    why the unit's last compile was no hit
+--    compiled        a line for every compile
 
 with Adacache.Ages;
 with Adacache.Numbers;
@@ -43,11 +48,17 @@ package Adacache.Shell.Stores is
 
    procedure Forget (S : Store; Key : Digest_Text);
 
-   --  Every entry; what is stopped stays stopped.
+   --  A folder of the store, or a file in it.
+   function Place
+     (S : Store; Folder : String; Name : String := "") return String;
+
+   --  Every entry and compile; what is stopped stays stopped.
    procedure Clear_All (S : Store; Ok : out Boolean);
 
-   --  Entries longest unused go until the rest take Limit bytes or fewer.
-   procedure Trim (S : Store; Limit : Long_Long_Integer);
+   --  Files of the folder go, longest unused first, until the rest take Limit
+   --  bytes or fewer.
+   procedure Trim
+     (S : Store; Limit : Long_Long_Integer; Folder : String := "entries");
 
    procedure Stop (S : Store; Name, Reason : String; Ok : out Boolean);
    function Is_Stopped (S : Store; Name : String) return Boolean;
@@ -56,9 +67,10 @@ package Adacache.Shell.Stores is
    --  Not Ok when Name was not stopped.
    procedure Lift (S : Store; Name : String; Ok : out Boolean);
 
-   --  A line more in the journal.
-   procedure Note (S : Store; Line : String);
-   function Journal_Path (S : Store) return String;
+   --  A line more in the journal, or in that of the compiles.
+   procedure Note (S : Store; Line : String; Compiled : Boolean := False);
+   function Journal_Path
+     (S : Store; Compiled : Boolean := False) return String;
 
    --  The inputs of a name's run, and of its last two.
    procedure Keep_Inputs

@@ -22,7 +22,15 @@ package body Adacache.Shell.Stores is
    Max_Inputs : constant := 2**28;
 
    function Folders return Word_List
-   is (["entries", "stopped", "last", "previous", "work"]);
+   is (["entries",
+        "stopped",
+        "last",
+        "previous",
+        "work",
+        "compiles",
+        "lists",
+        "compilers",
+        "reasons"]);
 
    function Under (S : Store; Path : String) return String
    is (To_String (S.Root) & "/" & Path);
@@ -33,8 +41,12 @@ package body Adacache.Shell.Stores is
    function Entry_Path (S : Store; Key : Digest_Text) return String
    is (Under (S, "entries/" & Key));
 
-   function Journal_Path (S : Store) return String
-   is (Under (S, "journal"));
+   function Journal_Path (S : Store; Compiled : Boolean := False) return String
+   is (Under (S, (if Compiled then "compiled" else "journal")));
+
+   function Place
+     (S : Store; Folder : String; Name : String := "") return String
+   is (Under (S, Folder & (if Name = "" then "" else "/" & Name)));
 
    ------------------
    -- Is_Mine_Alone --
@@ -182,10 +194,17 @@ package body Adacache.Shell.Stores is
 
    procedure Clear_All (S : Store; Ok : out Boolean) is
       Names : Word_List;
+      Read  : Boolean;
    begin
-      Files.Names_In (Under (S, "entries"), Names, Ok);
-      for Name of Names loop
-         Ok := Posix.Unlink (Under (S, "entries/" & Name)) and then Ok;
+      Ok := True;
+      for Folder of
+        Word_List'["entries", "compiles", "lists", "compilers", "reasons"]
+      loop
+         Files.Names_In (Place (S, Folder), Names, Read);
+         Ok := Ok and then Read;
+         for Name of Names loop
+            Ok := Posix.Unlink (Place (S, Folder, Name)) and then Ok;
+         end loop;
       end loop;
    end Clear_All;
 
@@ -205,17 +224,19 @@ package body Adacache.Shell.Stores is
 
    package By_Age is new Sized_Lists.Generic_Sorting (Older);
 
-   procedure Trim (S : Store; Limit : Long_Long_Integer) is
+   procedure Trim
+     (S : Store; Limit : Long_Long_Integer; Folder : String := "entries")
+   is
       Names  : Word_List;
       All_Of : Sized_Lists.Vector;
       Total  : Long_Long_Integer := 0;
       Unused : Boolean;
    begin
-      Files.Names_In (Under (S, "entries"), Names, Unused);
+      Files.Names_In (Place (S, Folder), Names, Unused);
       for Name of Names loop
          declare
             Found : constant Files.Status :=
-              Files.Look (Under (S, "entries/" & Name));
+              Files.Look (Place (S, Folder, Name));
          begin
             All_Of.Append (Sized'(+Name, Found.Size, Found.Modified));
             Total := Total + Found.Size;
@@ -224,7 +245,7 @@ package body Adacache.Shell.Stores is
       By_Age.Sort (All_Of);
       for One of All_Of loop
          exit when Total <= Limit;
-         Unused := Posix.Unlink (Under (S, "entries/" & To_String (One.Name)));
+         Unused := Posix.Unlink (Place (S, Folder, To_String (One.Name)));
          Total := Total - One.Size;
       end loop;
    end Trim;
@@ -265,11 +286,11 @@ package body Adacache.Shell.Stores is
    -- Note --
    ----------
 
-   procedure Note (S : Store; Line : String) is
+   procedure Note (S : Store; Line : String; Compiled : Boolean := False) is
       Unused : Boolean;
    begin
       if Is_Open (S) then
-         Files.Append (Journal_Path (S), Line & ASCII.LF, Unused);
+         Files.Append (Journal_Path (S, Compiled), Line & ASCII.LF, Unused);
       end if;
    end Note;
 

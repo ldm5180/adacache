@@ -1,3 +1,5 @@
+with Adacache.Shell.Files;
+
 package body Adacache.Shell.Options is
 
    New_Line : constant Character := ASCII.LF;
@@ -25,6 +27,18 @@ package body Adacache.Shell.Options is
        & "    --expire WHEN   a pass's life: midnight, 45s, 90m, 8h, 7d"
        & New_Line
        & "    --recheck N     one hit in N is run anyway"
+       & New_Line
+       & "  adacache config [--root FOLDER] --output FILE [-- WORD...]"
+       & New_Line
+       & "    write a configuration that has gprbuild cache its Ada compiles;"
+       & New_Line
+       & "    FOLDER is what differs between checkouts that are to share them,"
+       & New_Line
+       & "    each WORD is one for gprconfig, such as --config=c"
+       & New_Line
+       & "  adacache compile [--root FOLDER] -- COMPILER WORD..."
+       & New_Line
+       & "    one compile, as that configuration has gprbuild ask for it"
        & New_Line
        & "  adacache stats [NAME]  what serving hits would have saved"
        & New_Line
@@ -122,6 +136,56 @@ package body Adacache.Shell.Options is
       return P;
    end Take_Run;
 
+   ----------------
+   -- Take_Paths --
+   ----------------
+
+   --  --root, --output where it is wanted, and a command after --.
+   function Take_Paths
+     (Action : Action_Kind; Words : Word_List; Working_Dir : String)
+      return Parsed
+   is
+      P : Parsed := (Action => Action, others => <>);
+      I : Positive := 2;
+      N : constant Natural := Natural (Words.Length);
+
+      procedure Once (Place : in out Text) is
+      begin
+         if I = N then
+            P := Refused (Words (I) & " needs a value");
+         elsif Place /= "" then
+            P := Refused (Words (I) & " is given twice");
+         else
+            Place := +Files.Absolute (Words (I + 1), Working_Dir);
+         end if;
+      end Once;
+
+   begin
+      P.Request.Working_Dir := +Working_Dir;
+      while I <= N and then Words (I) /= "--" loop
+         if Words (I) = "--root" then
+            Once (P.Root);
+         elsif Words (I) = "--output" and then Action = Config then
+            Once (P.Output);
+         else
+            P := Refused ("no such option: '" & Words (I) & "'");
+         end if;
+         if P.Action = Wrong then
+            return P;
+         end if;
+         I := I + 2;
+      end loop;
+      for J in I + 1 .. N loop
+         P.Request.Command.Append (Words (J));
+      end loop;
+      if Action = Config and then P.Output = "" then
+         return Refused ("config needs --output");
+      elsif Action = Compile and then P.Request.Command.Is_Empty then
+         return Refused ("compile needs -- and then a compiler");
+      end if;
+      return P;
+   end Take_Paths;
+
    ---------------
    -- Take_Name --
    ---------------
@@ -160,6 +224,10 @@ package body Adacache.Shell.Options is
          return
            (if Verb = "run"
             then Take_Run (Words, Working_Dir)
+            elsif Verb = "compile"
+            then Take_Paths (Compile, Words, Working_Dir)
+            elsif Verb = "config"
+            then Take_Paths (Config, Words, Working_Dir)
             elsif Verb = "stats"
             then Take_Name (Stats, Words, Needed => False)
             elsif Verb = "why"
