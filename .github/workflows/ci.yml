@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+# Cancel superseded runs on the same ref.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+
+jobs:
+  build-and-test:
+    name: Build & test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Alire + GNAT toolchain
+        uses: alire-project/setup-alire@v6
+
+      - name: Install bubblewrap and let it make user namespaces
+        # The suite runs real sandboxes, and fails without them: it never
+        # skips.  Ubuntu's AppArmor refuses unprivileged user namespaces
+        # until this switch is off.
+        run: |
+          sudo apt-get update && sudo apt-get install -y bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Build the tool (validation profile)
+        # Warnings are errors, and assertions and contracts are checked.
+        # The profile is persisted in config/ and inherited by later steps.
+        run: alr --non-interactive build --validation
+
+      - name: Run the test suite (debug -O0 and release -O3)
+        run: alr --non-interactive test
+
+  proof:
+    name: SPARK proof
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Alire + GNAT toolchain
+        uses: alire-project/setup-alire@v6
+
+      - name: Install gnatprove
+        run: |
+          alr --non-interactive install --prefix="$HOME/.alire" gnatprove
+          echo "$HOME/.alire/bin" >> "$GITHUB_PATH"
+
+      - name: Prove
+        # --checks-as-errors=on fails the job if any check is unproved;
+        # --warnings=error fails it on any flow warning too.
+        run: |
+          alr exec -- gnatprove -P proof/proof.gpr -j0 --level=2 \
+            --checks-as-errors=on --warnings=error
+
+  format:
+    name: Formatting (gnatformat --check)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Alire + GNAT toolchain
+        uses: alire-project/setup-alire@v6
+
+      - name: Install gnatformat
+        run: |
+          alr --non-interactive install --prefix="$HOME/.alire" gnatformat_bin
+          echo "$HOME/.alire/bin" >> "$GITHUB_PATH"
+
+      - name: Check formatting
+        run: gnatformat --no-project --check $(git ls-files '*.ad[sb]')

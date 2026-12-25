@@ -1,0 +1,27 @@
+with "config/adacache_config.gpr";
+
+--  adacache: remember a test's pass, and only when it is safe to.
+--  src/ is the pure SPARK core: the key's encoding, the entry's parser, the
+--  settings and the decision.  src/shell/ does the files, the hashing, the
+--  sandbox and the clock.  proof/proof.gpr sources src/ alone.
+project Adacache is
+
+   for Source_Dirs use ("src/", "src/shell/", "config/");
+   for Object_Dir use "obj/" & Adacache_Config.Build_Profile;
+   for Create_Missing_Dirs use "True";
+   for Exec_Dir use "bin";
+   for Main use ("adacache-main.adb");
+
+   package Builder is
+      for Executable ("adacache-main.adb") use "adacache";
+   end Builder;
+
+   package Compiler is
+      for Default_Switches ("Ada") use Adacache_Config.Ada_Compiler_Switches;
+   end Compiler;
+
+   package Binder is
+      for Switches ("Ada") use ("-Es"); --  Symbolic traceback
+   end Binder;
+
+end Adacache;

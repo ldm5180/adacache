@@ -1,0 +1,46 @@
+name = "adacache"
+description = "Remembers that a test passed, and replays it only when it is safe"
+version = "0.1.0-dev"
+
+authors = ["Lenny Maiorani"]
+maintainers = ["Lenny Maiorani <639247+ldm5180@users.noreply.github.com>"]
+maintainers-logins = ["ldm5180"]
+licenses = "MIT"
+website = "https://github.com/ldm5180/adacache"
+tags = ["testing", "cache", "build", "sandbox", "spark"]
+
+executables = ["adacache"]
+project-files = ["adacache.gpr"]
+
+#  The tool itself withs nothing but GNAT's own runtime.  aunit is for the
+#  suite under tests/.
+[[depends-on]]
+aunit = "^26.0.0"
+
+#  The sandbox and the file calls are Linux's.
+[available.'case(os)']
+linux = true
+"..." = false
+
+[build-switches]
+"*".ada_version = "Ada2022"
+
+#  `alr test` runs actions with an empty GPR_PROJECT_PATH, so each wraps its
+#  command in `alr exec --` to pick up the toolchain and AUnit.  The runner
+#  exits non-zero on any failing assertion, so a failure fails the job.  The
+#  suite is built and run in both optimization modes (debug -O0, release -O3).
+[[actions]]
+type = "test"
+command = ["alr", "exec", "--", "gprbuild", "-p", "-j0", "-XMODE=debug", "-P", "tests/test_adacache.gpr"]
+
+[[actions]]
+type = "test"
+command = ["alr", "exec", "--", "tests/bin/debug/test_runner"]
+
+[[actions]]
+type = "test"
+command = ["alr", "exec", "--", "gprbuild", "-p", "-j0", "-XMODE=release", "-P", "tests/test_adacache.gpr"]
+
+[[actions]]
+type = "test"
+command = ["alr", "exec", "--", "tests/bin/release/test_runner"]
