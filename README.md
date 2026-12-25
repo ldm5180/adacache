@@ -22,6 +22,22 @@ git clone https://github.com/ldm5180/adacache.git
 cd adacache && alr build --release    # bin/adacache
 ```
 
+Or as a pinned dependency of an Alire crate, so that everyone who builds the
+crate has the same one:
+
+```toml
+[[depends-on]]
+adacache = "*"
+
+[[pins]]
+adacache = { url = "https://github.com/ldm5180/adacache.git", commit = "<40 hex>" }
+```
+
+```sh
+alr exec -- gprbuild -p -P adacache.gpr    # builds it, once
+alr exec -- adacache version
+```
+
 ## Use
 
 Put `adacache run`, a name and what the command reads before a test command:

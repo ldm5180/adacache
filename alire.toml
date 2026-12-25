@@ -11,6 +11,8 @@ tags = ["testing", "cache", "build", "sandbox", "spark"]
 
 executables = ["adacache"]
 project-files = ["adacache.gpr"]
+#  A tool, not a library: a crate that depends on it runs it, and withs nothing.
+auto-gpr-with = false
 
 #  The tool itself withs nothing but GNAT's own runtime.  aunit is for the
 #  suite under tests/.
@@ -21,6 +23,11 @@ aunit = "^26.0.0"
 [available.'case(os)']
 linux = true
 "..." = false
+
+#  So `alr exec -- adacache` finds it from a crate that depends on it, once
+#  `alr exec -- gprbuild -p -P adacache.gpr` has built it there.
+[environment]
+PATH.prepend = "${CRATE_ROOT}/bin"
 
 [build-switches]
 "*".ada_version = "Ada2022"
